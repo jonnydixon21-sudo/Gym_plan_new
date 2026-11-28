@@ -897,7 +897,7 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
       </details><div id="train-log" class="tlog"></div>
       <details class="extra" id="tadd" hidden><summary id="tadd-sum">Add to today's plan</summary>
         <p class="note" style="margin-top:8px">Gym, a run, rugby, work or a note, just for this day. Your usual plan stays as it is. Food goes in "Ate something not on the plan?" above.</p>
-        <div class="form"><label class="field" for="ta-type">What<select id="ta-type"><option value="train">Gym session</option><option value="run">Run</option><option value="rugby">Rugby</option><option value="work">Work</option><option value="info">Note</option></select></label><label class="field" for="ta-at">Time<input type="time" id="ta-at" value="17:00"></label></div>
+        <div class="form"><label class="field" for="ta-type">What<select id="ta-type"><option value="train">Gym session</option><option value="run">Run</option><option value="rugby" id="ta-rugby-o">Rugby</option><option value="golf">Golf</option><option value="work">Work</option><option value="info">Note</option></select></label><label class="field" for="ta-at">Time<input type="time" id="ta-at" value="17:00"></label></div>
         <div class="form" id="ta-extra"></div>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="ta-save" type="button">Add to plan</button><span class="toast" id="ta-toast"></span></div>
         <div id="ta-list"></div>
@@ -990,7 +990,7 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
     <div class="view" id="w-live" hidden></div>
 
     <details class="card fold" data-fold="past"><summary><h2>Past sessions</h2></summary>
-      <button class="calbtn" type="button" id="cal-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="7" y="13" width="3" height="3" rx=".6" class="f"/><rect x="14" y="13" width="3" height="3" rx=".6" class="f2"/></svg><span><b>Calendar view</b><small>Every gym session, run and rugby day</small></span><span class="calarr" aria-hidden="true">›</span></button>
+      <button class="calbtn" type="button" id="cal-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="7" y="13" width="3" height="3" rx=".6" class="f"/><rect x="14" y="13" width="3" height="3" rx=".6" class="f2"/></svg><span><b>Calendar view</b><small><span class="norug">Every gym session, run and rugby day</span><span class="rugonly" hidden>Every gym session and run</span></small></span><span class="calarr" aria-hidden="true">›</span></button>
       <h3 class="last7">Last 7</h3>
       <div class="sessions" id="sessions"></div>
     </details>
@@ -1115,7 +1115,7 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
         <details class="leavebox"><summary>Book leave for several days</summary><div class="g2"><label class="note">First day<input type="date" id="lv-from"></label><label class="note">Last day<input type="date" id="lv-to"></label></div><div class="row"><button class="btn small primary" type="button" id="lv-save">Book leave</button><button class="btn small ghost" type="button" id="lv-clear">Clear leave on these days</button></div><p class="note" id="lv-msg"></p><p class="note">Leave days use your day-off plan for meals and training, with no work reminders. To undo one day, pick it and choose Usual.</p></details>
         <div id="rota-rugby"></div>
         <div id="rota-session"></div>
-        <div class="klegend"><span><i style="background:var(--k-meal);border-color:var(--k-meal-b)"></i>Food</span><span><i style="background:var(--k-train);border-color:var(--k-train-b)"></i>Gym</span><span><i style="background:var(--k-run);border-color:var(--k-run-b)"></i>Run / rugby</span><span><i style="background:var(--k-work);border-color:var(--k-work-b)"></i>Work</span><span><i style="background:var(--k-note);border-color:var(--k-note-b)"></i>Notes</span><span><i style="background:var(--k-sleep);border-color:var(--k-sleep-b)"></i>Sleep</span></div>
+        <div class="klegend"><span><i style="background:var(--k-meal);border-color:var(--k-meal-b)"></i>Food</span><span><i style="background:var(--k-train);border-color:var(--k-train-b)"></i>Gym</span><span><i style="background:var(--k-run);border-color:var(--k-run-b)"></i><span class="norug">Run / rugby / golf</span><span class="rugonly" hidden>Run / golf</span></span><span><i style="background:var(--k-work);border-color:var(--k-work-b)"></i>Work</span><span><i style="background:var(--k-note);border-color:var(--k-note-b)"></i>Notes</span><span><i style="background:var(--k-sleep);border-color:var(--k-sleep-b)"></i>Sleep</span></div>
         <ol class="timeline" id="timeline"></ol>
         <p class="note" id="shiftnote"></p>
         <div id="rota-sleep"></div>
@@ -2124,6 +2124,7 @@ function rowsFor(info){let rows=[[WAKE[info.slot][info.type],"info","Wake up"],.
   {const dd=(info.date&&D.days[info.date])||{};if(dd.skip&&dd.skip.length)rows=rows.filter((r,i)=>i===0||!dd.skip.includes(r[0]+"|"+r[1]));
     (dd.add||[]).forEach(a=>{if(a[1]==="info"||a[1]==="work")insertRow(rows,a[0],a[1],a[2]||"");
       else if(a[1]==="run"){const lb=a[2]||"Run";insertRow(rows,a[0],"info",lb);const x=rows.find(r=>r[0]===a[0]&&r[1]==="info"&&r[2]===lb&&!r[3]);if(x)x[3]="run"}
+      else if(a[1]==="golf"){const lb=a[2]||"Golf";insertRow(rows,a[0],"info",lb);const x=rows.find(r=>r[0]===a[0]&&r[1]==="info"&&r[2]===lb&&!r[3]);if(x)x[3]="golf"}
       else if(a[1]==="train"){if(!rows.some(r=>r[1]==="train"))insertRow(rows,a[0],"train")}
       else if(MEALS[a[1]])insertRow(rows,a[0],a[1])})}
   if(info.run){const at=info.runAt||"16:30",i=rows.findIndex(r=>r[0]>at);rows.splice(i<0?rows.length:i,0,[at,"info",info.run,"run"]);}
@@ -3185,14 +3186,14 @@ function renderRota(){
   $("rota-kcal").textContent=`${RP.kcal.toLocaleString()} kcal · ${RP.p}g P`;
   $("timeline").innerHTML=rowsFor(inf).map(([time,id,txt,flag])=>{
     if(id==="train")return `<li class="train k-train"><time>${time}</time><span class="dot"></span><div class="what"><strong>Train${plannedWorkout(ROTA_SEL)?" · "+plannedWorkout(ROTA_SEL):""}</strong><span>Sip the intra-workout drink</span></div></li>`;
-    if(id==="work"||id==="info"){const k=flag==="run"||flag==="rugby"?"run":id==="work"?"work":/^wake up$|^bed\b|sleep/i.test(txt)?"sleep":"note";return `<li class="work k-${k}"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(txt)}</strong>${k==="run"&&flag!=="rugby"?`<span>${inf.runKind==="speed"?"Speed run":"Easy run"}</span>`:""}</div></li>`}
+    if(id==="work"||id==="info"){const k=flag==="run"||flag==="rugby"||flag==="golf"?"run":id==="work"?"work":/^wake up$|^bed\b|sleep/i.test(txt)?"sleep":"note";return `<li class="work k-${k}"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(txt)}</strong>${k==="run"&&flag!=="rugby"?`<span>${inf.runKind==="speed"?"Speed run":"Easy run"}</span>`:""}</div></li>`}
     const m=MEALS[id];if(!m)return "";const al=effAlt(ROTA_SEL,id),alts=Object.entries(D.alts).filter(([,a])=>a.for===id);
     const mac=al?`${al.p}P · ${al.c}C · ${al.f}F · ${al.kcal} kcal`:macT(mealMac(id,ROTA_SEL));
     const opts=alts.length?`<div class="opts" role="group" aria-label="Which version of ${esc(m.m)}">${[["plan",m.short||"Plan meal"],...alts.map(([aid,a])=>[aid,a.short||a.name])].map(([k,n])=>`<button type="button" class="opt" data-rpick="${id}:${k}" aria-pressed="${al?al.id===k:k==="plan"}">${esc(n)}</button>`).join("")}</div>`:"";
     const ck=time+"|"+id,chg=OPEN_CHG.has(ck)?`<div class="chgbox"><label class="field">Change to (${esc(nice(ROTA_SEL))} only)<select data-rchgsel="${esc(ck)}"><option value="">Pick a meal…</option>${mealOptsHtml("").replace(/<option value="__new">.*?<\/option>/,"")}</select></label><button type="button" class="x" data-rchg="${esc(ck)}">Cancel</button></div>`:`<button type="button" class="btn small chgbtn" data-rchg="${esc(ck)}">Change</button>`;
     return `<li class="k-meal"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(mealTitle(ROTA_SEL,id))}</strong><span>${al?esc(al.name):mealParts(id,ROTA_SEL).map(x=>F[x.it[0]].n.replace(/\s*\(.*\)/,"")+(x.scaled?` ${fmt(x.it[1],"g")}`:"")).join(", ")}</span><span class="mono">${mac}</span>${al&&al.desc?`<span class="why">${esc(al.desc)}</span>`:""}${al&&al.isDefault?`<span class="why">Your usual on early training days</span>`:""}${opts}${chg}</div></li>`}).join("");
   $("shiftnote").textContent=[scaleNote(ROTA_SEL),s.note].filter(Boolean).join(" ");
-  if($("rota-rugby"))$("rota-rugby").innerHTML=rugbyEditHTML(ROTA_SEL);
+  if($("rota-rugby")&&!IS_TRIAL)$("rota-rugby").innerHTML=rugbyEditHTML(ROTA_SEL);
   renderOnce(inf);if($("rota-sleep"))$("rota-sleep").innerHTML=sleepHTML(ROTA_SEL);
   {const el=$("rota-session"),d=ROTA_SEL,lg=D.workouts.find(w=>w.date===d);
     if(inf.type!=="T"||(inf.rugby&&inf.rugby.noGym)||lg||d<TODAY){el.innerHTML=lg?`<p class="note">Logged: <b>${esc(lg.title)}</b></p>`:"";}
@@ -3391,11 +3392,12 @@ window.addEventListener("popstate",()=>{if(document.body.dataset.tab==="settings
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="28 Nov 2026 (b)";
+const APP_VERSION="28 Nov 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
-  if(IS_TRIAL)document.querySelectorAll(".trialonly").forEach(x=>x.hidden=false);
+  if(IS_TRIAL)document.querySelectorAll(".trialonly,.rugonly").forEach(x=>x.hidden=false);
+  if(IS_TRIAL){document.querySelectorAll(".norug").forEach(x=>x.hidden=true);const ro=$("ta-rugby-o");if(ro)ro.remove();const rr=$("rota-rugby");if(rr)rr.hidden=true}
   r.toggleAttribute("data-simplew",IS_TRIAL&&L.simpleW!==false);if($("simplew-on"))$("simplew-on").checked=IS_TRIAL&&L.simpleW!==false;
   {const bo=burnOn(),f=$("a-burn-f"),n=$("a-burn-n"),c=$("burn-on");if(f)f.hidden=!bo;if(n)n.hidden=!bo;if(c)c.checked=bo}
   document.querySelectorAll("[data-z]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.z===z)));
@@ -4673,7 +4675,7 @@ function monthHTML(){const base=pd(TODAY);base.setDate(1);base.setMonth(base.get
     cells.push(`<div class="mc k-${k}${d===TODAY?" today":""}${d<TODAY?" past":""}" title="${niceLong(d)}: ${esc(shortLbl(inf))}, ${inf.type==="T"?"training":"rest"}"><b>${dd}</b><span>${k==="day"?"D":k==="night"?"N":k==="leave"?"Leave":"Off"}</span><em>${inf.type==="T"&&!(inf.rugby&&inf.rugby.noGym)?`<i class="rdot ${lg?"done":"gym"}"></i>`:""}${inf.run?'<i class="rdot run"></i>':""}${inf.rugby?'<i class="rdot rug"></i>':""}</em></div>`)}
   return `<div class="row between mnav"><button class="btn small ghost" type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${base.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</b><button class="btn small ghost" type="button" data-mo="1" aria-label="Next month">›</button></div>
   <div class="month">${["M","T","W","T","F","S","S"].map(x=>`<div class="mh">${x}</div>`).join("")}${cells.join("")}</div>
-  <div class="klegend"><span><i class="lg k-day"></i>Day shift</span><span><i class="lg k-night"></i>Night shift</span><span><i class="lg k-off"></i>Day off</span><span><i class="lg k-leave"></i>Leave</span><span><i class="rdot gym"></i>Training day</span><span><i class="rdot done"></i>Trained</span><span><i class="rdot run"></i>Run</span><span><i class="rdot rug"></i>Rugby</span></div>`}
+  <div class="klegend"><span><i class="lg k-day"></i>Day shift</span><span><i class="lg k-night"></i>Night shift</span><span><i class="lg k-off"></i>Day off</span><span><i class="lg k-leave"></i>Leave</span><span><i class="rdot gym"></i>Training day</span><span><i class="rdot done"></i>Trained</span><span><i class="rdot run"></i>Run</span>${IS_TRIAL?"":`<span><i class="rdot rug"></i>Rugby</span>`}</div>`}
 const PRESETS=[["My pattern: 2 days, 2 nights, 4 off",()=>defaultRota()],["4 days, 4 off",()=>({start:TODAY,days:[..."DDDDOOOO"].map(c=>({type:c==="D"?"day":"off",train:"T"}))})],
   ["4 nights, 4 off",()=>({start:TODAY,days:[..."NNNNOOOO"].map((c,i)=>({type:c==="N"?"night":"off",train:c==="N"&&i>0?"R":"T"}))})],["Mon–Fri days, weekends off",()=>({start:mondayOf(TODAY),days:[..."DDDDDOO"].map(c=>({type:c==="D"?"day":"off",train:"T"}))})]];
 function customHTML(){const d=RP_DRAFT||(RP_DRAFT=JSON.parse(JSON.stringify(currentRota())));
@@ -5128,9 +5130,10 @@ function taExtraHTML(t){
   if(t==="train")return `<label class="field" for="ta-sess">Session<select id="ta-sess"><option value="">Next in your split</option>${ORDER.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></label>`;
   if(t==="run")return `<label class="field" for="ta-rt">Type<select id="ta-rt">${RTYPES.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label><label class="field" for="ta-rn">Note (optional)<input id="ta-rn" type="text" maxlength="40" placeholder="e.g. 5K"></label>`;
   if(t==="rugby")return `<label class="field" for="ta-rk">Rugby<select id="ta-rk"><option value="training">Training</option><option value="match">Match</option></select></label><label class="chkline" style="align-self:end"><input type="checkbox" id="ta-rng" checked> Rugby only (no gym)</label>`;
+  if(t==="golf")return `<label class="field" for="ta-gk">Golf<select id="ta-gk"><option>18 holes</option><option>9 holes</option><option>Driving range</option></select></label><label class="field" for="ta-gn">Note (optional)<input id="ta-gn" type="text" maxlength="40" placeholder="e.g. with Dad"></label>`;
   if(t==="work")return `<label class="field" for="ta-txt">Work<input id="ta-txt" type="text" maxlength="80" placeholder="e.g. Overtime until 3pm"></label>`;
   return `<label class="field" for="ta-txt">Note<input id="ta-txt" type="text" maxlength="80" placeholder="e.g. Physio appointment"></label>`}
-const TA_DEF={meal:"12:00",food:"12:00",train:"17:00",run:"17:00",rugby:"19:00",work:"07:00",info:"12:00"};
+const TA_DEF={meal:"12:00",food:"12:00",train:"17:00",run:"17:00",rugby:"19:00",golf:"09:00",work:"07:00",info:"12:00"};
 function taFill(){const t=$("ta-type").value;$("ta-extra").innerHTML=taExtraHTML(t);$("ta-at").value=TA_DEF[t]||"12:00"}
 function renderTadd(){const s=$("tadd-sum");if(!s)return;s.textContent=VIEW===TODAY?"Add to today's plan":"Add to this day's plan";
   const dd=D.days[VIEW]||{},L_=[],b=(act,i)=>`<button class="x" type="button" data-ta="${act}"${i!=null?` data-i="${i}"`:""}>Remove</button>`;
@@ -5159,6 +5162,7 @@ $("tadd").addEventListener("click",async e=>{const t=e.target.closest("button");
   else if(ty==="work"||ty==="info"){const x=$("ta-txt").value.trim();if(!x)return say(ty==="work"?"Type the shift":"Type the note");await add([at,ty,x])}
   else if(ty==="run"){const rt=$("ta-rt").value,n=$("ta-rn").value.trim(),label=rtLabel(rt)+(n?" · "+n:"");
     if(!info.run)await saveDayDoc(d,{run:{kind:rtKind(rt),at,label}});else await add([at,"run",label])}
+  else if(ty==="golf"){const n=$("ta-gn").value.trim();await add([at,"golf","Golf · "+$("ta-gk").value+(n?" · "+n:"")])}
   else if(ty==="rugby"){if(info.rugby)return say("There's already rugby on this day. Change it in My weeks.");
     await saveDayDoc(d,{rugby:{kind:$("ta-rk").value,at,noGym:$("ta-rng").checked}})}
   else if(ty==="train"){const sess=$("ta-sess").value;

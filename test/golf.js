@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+const SH=(process.env.SHOTS||'/tmp/gym-shots/');
+let fails=0;const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS':'FAIL')+' '+n+(x!==undefined?' -> '+x:''))};
+(async()=>{const b=await chromium.launch();const errs=[];
+const open=async port=>{const p=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2})).newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('dialog',d=>d.accept());
+  await p.goto(`http://localhost:${port}/index.html`);await p.waitForTimeout(1000);
+  await p.evaluate(()=>{L.profile=L.profile||{name:'Test',mode:'cut',startDate:TODAY,startWeight:90,goalWeight:85,units:{w:'kg',l:'in'}};L.trialMealsFixed=1;saveL()});await p.reload();await p.waitForTimeout(1200);
+  await p.evaluate(()=>{const s=document.getElementById('setup');if(s)s.hidden=true;const v=document.getElementById('vid-x');if(v)v.click()});return p};
+const addGolf=async p=>{await p.evaluate(()=>show('today'));await p.waitForTimeout(300);await p.evaluate(()=>{const t=document.getElementById('tadd');t.open=true;t.dispatchEvent(new Event('toggle'))});await p.waitForTimeout(200);
+  await p.selectOption('#ta-type','golf');await p.waitForTimeout(200);await p.selectOption('#ta-gk','9 holes');await p.fill('#ta-gn','with Dad');await p.fill('#ta-at','10:00');await p.click('#ta-save');await p.waitForTimeout(500)};
+for(const [port,trial] of [[8791,false],[8795,true]]){const p=await open(port),w=trial?'trial':'main';
+  const opts=await p.$$eval('#ta-type option',x=>x.map(o=>o.value));
+  ok(`${w}: Golf is an option`,opts.includes('golf'));
+  ok(`${w}: Rugby ${trial?'removed':'kept'}`,opts.includes('rugby')===!trial,opts.join(','));
+  await addGolf(p);
+  const rows=await p.evaluate(()=>rowsFor(dayInfo(TODAY)).filter(r=>r[3]==='golf').map(r=>r[0]+' '+r[2]));
+  ok(`${w}: golf on today's plan`,rows.includes('10:00 Golf · 9 holes · with Dad'),rows.join());
+  ok(`${w}: listed as added for this day`,/Golf · 9 holes/.test(await p.$eval('#ta-list',e=>e.innerText)));
+  await p.evaluate(()=>show('schedule','shifts'));await p.waitForTimeout(500);
+  ok(`${w}: shows in Schedule like a run`,await p.evaluate(()=>[...document.querySelectorAll('#timeline li.k-run')].some(li=>/Golf · 9 holes/.test(li.innerText))));
+  const rugBox=await p.evaluate(()=>{const r=document.getElementById('rota-rugby');return !!r&&!r.hidden&&r.innerText.length>0});
+  ok(`${w}: Schedule rugby box ${trial?'hidden':'shown'}`,rugBox===!trial);
+  ok(`${w}: legend`,await p.evaluate(t=>[...document.querySelectorAll(t?'.rugonly':'.norug')].some(e=>e.offsetParent!==null&&/golf/i.test(e.innerText)),trial));
+  if(trial)await p.screenshot({path:SH+'golf.png'});
+  await p.reload();await p.waitForTimeout(1200);ok(`${w}: golf kept after reload`,await p.evaluate(()=>rowsFor(dayInfo(TODAY)).some(r=>r[3]==='golf')));
+}
+console.log('errors',errs,'FAILS',fails);await b.close();process.exit(fails||errs.length?1:0)})();
