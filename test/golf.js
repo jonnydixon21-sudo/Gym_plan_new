@@ -21,7 +21,23 @@ for(const [port,trial] of [[8791,false],[8795,true]]){const p=await open(port),w
   const rugBox=await p.evaluate(()=>{const r=document.getElementById('rota-rugby');return !!r&&!r.hidden&&r.innerText.length>0});
   ok(`${w}: Schedule rugby box ${trial?'hidden':'shown'}`,rugBox===!trial);
   ok(`${w}: legend`,await p.evaluate(t=>[...document.querySelectorAll(t?'.rugonly':'.norug')].some(e=>e.offsetParent!==null&&/golf/i.test(e.innerText)),trial));
+  ok(`${w}: today's gym session dropped`,await p.evaluate(()=>!rowsFor(dayInfo(TODAY)).some(r=>r[1]==='train')&&!gymDay(TODAY)));
+  // Schedule: pick a future training day and add golf there
+  const g=await p.evaluate(()=>{for(let i=1;i<14;i++){const d=addDays(TODAY,i);if(gymDay(d))return {d,next:(()=>{for(let j=i+1;j<30;j++){const n=addDays(TODAY,j);if(gymDay(n))return n}})(),w:plannedWorkout(d)}}});
+  await p.evaluate(d=>{ROTA_SEL=d;renderRota()},g.d);await p.waitForTimeout(300);
+  ok(`${w}: golf box in Schedule`,await p.isVisible('#rota-golf [data-golf="18"]'));
+  await p.click('#rota-golf [data-golf="18"]');await p.waitForTimeout(400);
+  ok(`${w}: golf saved on that date`,await p.evaluate(d=>{const i=dayInfo(d);return !!i.golf&&i.golf.kind==='18'&&i.golf.noGym},g.d));
+  ok(`${w}: no gym that day`,await p.evaluate(d=>!gymDay(d)&&!rowsFor(dayInfo(d)).some(r=>r[1]==='train'),g.d));
+  ok(`${w}: split carries on (that workout moves to the next gym day)`,await p.evaluate(([n,wk])=>plannedWorkout(n)===wk,[g.next,g.w]),g.w);
+  ok(`${w}: golf row has no run label`,await p.evaluate(()=>[...document.querySelectorAll('#timeline li.k-run')].filter(li=>/Golf/.test(li.innerText)).every(li=>!/run/i.test(li.innerText))));
+  ok(`${w}: day shows as Golf day`,/Golf day/.test(await p.$eval('#rota-pill',e=>e.innerText)));
   if(trial)await p.screenshot({path:SH+'golf.png'});
+  await p.fill('#golf-at','14:00');await p.$eval('#golf-at',e=>e.dispatchEvent(new Event('change',{bubbles:true})));await p.waitForTimeout(300);
+  await p.uncheck('#golf-nogym');await p.waitForTimeout(400);
+  ok(`${w}: untick No gym brings the session back`,await p.evaluate(d=>gymDay(d)&&dayInfo(d).golf.at==='14:00',g.d));
+  await p.click('#rota-golf [data-golf="none"]');await p.waitForTimeout(400);
+  ok(`${w}: golf removed`,await p.evaluate(d=>!dayInfo(d).golf,g.d));
   await p.reload();await p.waitForTimeout(1200);ok(`${w}: golf kept after reload`,await p.evaluate(()=>rowsFor(dayInfo(TODAY)).some(r=>r[3]==='golf')));
 }
 console.log('errors',errs,'FAILS',fails);await b.close();process.exit(fails||errs.length?1:0)})();

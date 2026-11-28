@@ -118,6 +118,7 @@ details.fold.glance{border-bottom:1px solid var(--line);padding:6px 0 8px;margin
 .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.88rem}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .mfix{font-size:.88rem}.mfix small{display:block;font-weight:400}
+.golfbox input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);width:100%;display:block;margin-top:4px}
 .chgbtn{margin-top:6px;justify-self:start}.chgbox{display:grid;gap:6px;margin-top:8px}.chgbox select{font:inherit;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
 .chip.tr-add{min-width:40px;padding:6px 12px;font-size:1.05rem;line-height:1}.chip.tr-add[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 .tr-pick{margin:0 0 12px}.tr-pick label{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-weight:700}.tr-pick label:first-of-type{border-top:0}.tr-pick input{width:22px;height:22px;accent-color:var(--accent)}.tr-pick small{display:block;font-weight:400;color:var(--muted)}
@@ -1114,6 +1115,7 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
         <div class="row" id="rota-shift"></div>
         <details class="leavebox"><summary>Book leave for several days</summary><div class="g2"><label class="note">First day<input type="date" id="lv-from"></label><label class="note">Last day<input type="date" id="lv-to"></label></div><div class="row"><button class="btn small primary" type="button" id="lv-save">Book leave</button><button class="btn small ghost" type="button" id="lv-clear">Clear leave on these days</button></div><p class="note" id="lv-msg"></p><p class="note">Leave days use your day-off plan for meals and training, with no work reminders. To undo one day, pick it and choose Usual.</p></details>
         <div id="rota-rugby"></div>
+        <div id="rota-golf"></div>
         <div id="rota-session"></div>
         <div class="klegend"><span><i style="background:var(--k-meal);border-color:var(--k-meal-b)"></i>Food</span><span><i style="background:var(--k-train);border-color:var(--k-train-b)"></i>Gym</span><span><i style="background:var(--k-run);border-color:var(--k-run-b)"></i><span class="norug">Run / rugby / golf</span><span class="rugonly" hidden>Run / golf</span></span><span><i style="background:var(--k-work);border-color:var(--k-work-b)"></i>Work</span><span><i style="background:var(--k-note);border-color:var(--k-note-b)"></i>Notes</span><span><i style="background:var(--k-sleep);border-color:var(--k-sleep-b)"></i>Sleep</span></div>
         <ol class="timeline" id="timeline"></ol>
@@ -1519,7 +1521,7 @@ function dayInfo(date){
   let rn=usual?{...usual}:null;if(ro)rn=ro.kind==="none"?null:{run:ro.label||(ro.kind==="speed"?"Speed run":"Easy run"),at:ro.at||"16:30",kind:ro.kind==="speed"?"speed":"easy"};
   const noRun=Array.isArray(L.trainOff)&&L.trainOff.includes("run");if(noRun)rn=null;
   const r2=!noRun&&!ro&&slot===p.slot&&p.run2?p.run2:null,rug=typeof rugbyOf==="function"?rugbyOf(date):null;
-  return {...p,slot,label,def,ot,idx:i,type,date,runUsual:usual,run:rn?rn.run:undefined,runAt:rn?rn.at:undefined,runKind:rn?rn.kind:undefined,run2:r2?r2.label:undefined,run2At:r2?r2.at:undefined,run2Kind:r2?r2.kind:undefined,rugby:rug,sched:SCHED[slot][type]};
+  return {...p,slot,label,def,ot,idx:i,type,date,runUsual:usual,run:rn?rn.run:undefined,runAt:rn?rn.at:undefined,runKind:rn?rn.kind:undefined,run2:r2?r2.label:undefined,run2At:r2?r2.at:undefined,run2Kind:r2?r2.kind:undefined,rugby:rug,golf:(D.days[date]&&D.days[date].golf)||null,sched:SCHED[slot][type]};
 }
 const dayType=s=>dayInfo(s).type;
 /* Which session goes on a day: what you logged there, or the next one in your split counted forward over upcoming training days. Rest days push everything along. */
@@ -1536,7 +1538,7 @@ function nextPlanned(){const lg=D.workouts.some(w=>w.date===TODAY);for(let k=lg?
 async function saveDayDoc(date,patch){
   const cur={...(D.days[date]||{}),...patch,date};Object.keys(cur).forEach(k=>{if(cur[k]==null)delete cur[k]});
   ["add","skip"].forEach(k=>{if(Array.isArray(cur[k])&&!cur[k].length)delete cur[k]});
-  const empty=!cur.type&&!cur.shift&&!cur.run&&!cur.add&&!cur.skip&&!cur.session&&!cur.rugby&&!cur.gymAdd;if(empty)delete D.days[date];else D.days[date]=cur;
+  const empty=!cur.type&&!cur.shift&&!cur.run&&!cur.add&&!cur.skip&&!cur.session&&!cur.rugby&&!cur.gymAdd&&!cur.golf;if(empty)delete D.days[date];else D.days[date]=cur;
   L.shifts={...(L.shifts||{})};if(cur.shift)L.shifts[date]=cur.shift;else delete L.shifts[date];saveL();renderDayAll();
   if(db){try{empty?await db.doc("days/"+date).delete():await db.doc("days/"+date).set(cur)}catch(e){}}
 }
@@ -2129,6 +2131,7 @@ function rowsFor(info){let rows=[[WAKE[info.slot][info.type],"info","Wake up"],.
       else if(MEALS[a[1]])insertRow(rows,a[0],a[1])})}
   if(info.run){const at=info.runAt||"16:30",i=rows.findIndex(r=>r[0]>at);rows.splice(i<0?rows.length:i,0,[at,"info",info.run,"run"]);}
   if(info.run2){const at=info.run2At||"16:30",i=rows.findIndex(r=>r[0]>at);rows.splice(i<0?rows.length:i,0,[at,"info",info.run2,"run"]);}
+  if(info.golf){if(info.golf.noGym)rows=rows.filter(r=>r[1]!=="train");const gl=golfLabel(info.golf);insertRow(rows,info.golf.at||"09:00","info",gl);const x=rows.find(r=>r[2]===gl&&r[1]==="info"&&!r[3]);if(x)x[3]="golf"}
   if(info.rugby){if(info.rugby.noGym)rows=rows.filter(r=>r[1]!=="train");insertRow(rows,info.rugby.at||"19:00","info",rugbyLabel(info.rugby));const x=rows.find(r=>r[2]===rugbyLabel(info.rugby)&&r[1]==="info");if(x)x[3]="rugby"}
   if(L.nightHelp!==false&&(info.slot==="n1"||info.slot==="n2")){const mm=t=>{const [h,m]=t.split(":").map(Number);return h*60+m},ff=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
     let prev=-1;const cum=rows.map(r=>{let m=mm(r[0]);while(m<prev)m+=1440;prev=m;return m}),bi=rows.findIndex(r=>r[1]==="info"&&/^bed\b/i.test(r[2]||""));
@@ -2151,7 +2154,7 @@ function renderDay(){if(EDITING_TIME)return;if(typeof refreshHub==="function")re
   $("d-label").textContent=onShift?`Your shift · ${WD(TODAY)} ${nice(TODAY)} – ${WD(calNow)} ${nice(calNow)}`:(TODAY!==calNow&&VIEW===calNow?"Starts at 7am":VIEW===TODAY?"Today":VIEW===addDays(TODAY,1)?"Tomorrow":VIEW===addDays(TODAY,-1)?"Yesterday":WD(VIEW))+" · "+nice(VIEW);
   $("d-label").title=onShift?"You're still on the night shift you started yesterday. Your new day starts at 7am when the shift ends.":"";
   $("d-shift").textContent=inPlan(VIEW)?`${info.label} · ${s.sum}`:"Before your plan started · saved for your info, not counted";
-  {const lg=D.workouts.find(w=>w.date===VIEW);$("today-pill").textContent=lg?"Trained · "+lg.title:info.rugby&&info.rugby.noGym?rugbyLabel(info.rugby)+" day":info.type==="T"?(plannedWorkout(VIEW)?"Training · "+plannedWorkout(VIEW):"Training day")+(info.rugby?" + rugby":""):"Rest day"}
+  {const lg=D.workouts.find(w=>w.date===VIEW);$("today-pill").textContent=lg?"Trained · "+lg.title:info.golf&&info.golf.noGym?"Golf day":info.rugby&&info.rugby.noGym?rugbyLabel(info.rugby)+" day":info.type==="T"?(plannedWorkout(VIEW)?"Training · "+plannedWorkout(VIEW):"Training day")+(info.rugby?" + rugby":""):"Rest day"}
   $("today-pill").className="pill "+(info.type==="T"?"good":"warn");
   $("today-hint").textContent=`${P.kcal.toLocaleString()} kcal · ${P.p}g P`;
   $("today-flip").textContent=info.type==="T"?"Make it a rest day":"Make it a training day";const inRota=VIEW>=TODAY&&VIEW<=addDays(TODAY,7);$("today-flip").hidden=inRota;$("today-plan").hidden=!inRota;
@@ -3181,12 +3184,12 @@ function renderRota(){
   const inf=dayInfo(ROTA_SEL),s=inf.sched;
   {const pat=PATTERN[inf.idx].label.replace(" · after nights","");$("rota-shift").innerHTML=`<span class="note">Shift</span><div class="opts" role="group" aria-label="Shift on this day">${[["",`Usual (${pat})`],["day","Day"],["night","Night"],["off","Off"],["leave","Leave"]].map(([v,n])=>`<button type="button" class="opt" data-shift="${v}" aria-pressed="${(inf.ot||"")===v}">${n}</button>`).join("")}</div>${inf.ot&&inf.ot!=="off"?`<span class="note">Set to rest by default. Switch it to training if you want to train too.</span>`:""}`}
   $("rota-title").textContent=`${niceLong(ROTA_SEL)} · ${inf.label}${inf.type==="T"&&plannedWorkout(ROTA_SEL)?" · "+plannedWorkout(ROTA_SEL):""}`;
-  $("rota-pill").innerHTML=`<span class="pill ${inf.type==="T"?"good":"warn"}">${inf.rugby&&inf.rugby.noGym?"Rugby day":inf.type==="T"?"Training":"Rest"}</span>`;
+  $("rota-pill").innerHTML=`<span class="pill ${inf.type==="T"?"good":"warn"}">${inf.golf&&inf.golf.noGym?"Golf day":inf.rugby&&inf.rugby.noGym?"Rugby day":inf.type==="T"?"Training":"Rest"}</span>`;
   const RP=TGd(ROTA_SEL,inf.type),fx=flexOf(ROTA_SEL);$("rota-flip").textContent=inf.type==="T"?"Make it a rest day":"Make it a training day";$("rota-flex").textContent=fx?`Flex day on · +${fx}`:"Flex day";$("rota-flex").classList.toggle("primary",!!fx);
   $("rota-kcal").textContent=`${RP.kcal.toLocaleString()} kcal · ${RP.p}g P`;
   $("timeline").innerHTML=rowsFor(inf).map(([time,id,txt,flag])=>{
     if(id==="train")return `<li class="train k-train"><time>${time}</time><span class="dot"></span><div class="what"><strong>Train${plannedWorkout(ROTA_SEL)?" · "+plannedWorkout(ROTA_SEL):""}</strong><span>Sip the intra-workout drink</span></div></li>`;
-    if(id==="work"||id==="info"){const k=flag==="run"||flag==="rugby"||flag==="golf"?"run":id==="work"?"work":/^wake up$|^bed\b|sleep/i.test(txt)?"sleep":"note";return `<li class="work k-${k}"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(txt)}</strong>${k==="run"&&flag!=="rugby"?`<span>${inf.runKind==="speed"?"Speed run":"Easy run"}</span>`:""}</div></li>`}
+    if(id==="work"||id==="info"){const k=flag==="run"||flag==="rugby"||flag==="golf"?"run":id==="work"?"work":/^wake up$|^bed\b|sleep/i.test(txt)?"sleep":"note";return `<li class="work k-${k}"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(txt)}</strong>${k==="run"&&flag!=="rugby"&&flag!=="golf"?`<span>${inf.runKind==="speed"?"Speed run":"Easy run"}</span>`:""}</div></li>`}
     const m=MEALS[id];if(!m)return "";const al=effAlt(ROTA_SEL,id),alts=Object.entries(D.alts).filter(([,a])=>a.for===id);
     const mac=al?`${al.p}P · ${al.c}C · ${al.f}F · ${al.kcal} kcal`:macT(mealMac(id,ROTA_SEL));
     const opts=alts.length?`<div class="opts" role="group" aria-label="Which version of ${esc(m.m)}">${[["plan",m.short||"Plan meal"],...alts.map(([aid,a])=>[aid,a.short||a.name])].map(([k,n])=>`<button type="button" class="opt" data-rpick="${id}:${k}" aria-pressed="${al?al.id===k:k==="plan"}">${esc(n)}</button>`).join("")}</div>`:"";
@@ -3194,15 +3197,21 @@ function renderRota(){
     return `<li class="k-meal"><time>${time}</time><span class="dot"></span><div class="what"><strong>${esc(mealTitle(ROTA_SEL,id))}</strong><span>${al?esc(al.name):mealParts(id,ROTA_SEL).map(x=>F[x.it[0]].n.replace(/\s*\(.*\)/,"")+(x.scaled?` ${fmt(x.it[1],"g")}`:"")).join(", ")}</span><span class="mono">${mac}</span>${al&&al.desc?`<span class="why">${esc(al.desc)}</span>`:""}${al&&al.isDefault?`<span class="why">Your usual on early training days</span>`:""}${opts}${chg}</div></li>`}).join("");
   $("shiftnote").textContent=[scaleNote(ROTA_SEL),s.note].filter(Boolean).join(" ");
   if($("rota-rugby")&&!IS_TRIAL)$("rota-rugby").innerHTML=rugbyEditHTML(ROTA_SEL);
+  if($("rota-golf"))$("rota-golf").innerHTML=golfEditHTML(ROTA_SEL);
   renderOnce(inf);if($("rota-sleep"))$("rota-sleep").innerHTML=sleepHTML(ROTA_SEL);
   {const el=$("rota-session"),d=ROTA_SEL,lg=D.workouts.find(w=>w.date===d);
-    if(inf.type!=="T"||(inf.rugby&&inf.rugby.noGym)||lg||d<TODAY){el.innerHTML=lg?`<p class="note">Logged: <b>${esc(lg.title)}</b></p>`:"";}
+    if(inf.type!=="T"||noGym(inf)||lg||d<TODAY){el.innerHTML=lg?`<p class="note">Logged: <b>${esc(lg.title)}</b></p>`:"";}
     else{const pick=D.days[d]&&D.days[d].session,cur=plannedWorkout(d);
       el.innerHTML=`<div class="sessrow"><label class="field" for="rs-sel">Session this day<select id="rs-sel">${ORDER.map((n,i)=>ORDER.indexOf(n)===i?`<option ${n===cur?"selected":""}>${esc(n)}</option>`:"").join("")}</select></label>${pick?`<button class="x" type="button" id="rs-reset">Back to the split order</button>`:""}</div><p class="note">${pick?"You picked this. ":""}The days after it carry on through your split from here.</p>`}}
 }
 $("rota-shift").addEventListener("click",e=>{const b=e.target.closest("[data-shift]");if(!b)return;const v=b.dataset.shift;if((dayInfo(ROTA_SEL).ot||"")===v)return;setShift(ROTA_SEL,v)});
 $("rota").addEventListener("click",e=>{const b=e.target.closest(".rd");if(!b)return;ROTA_SEL=b.dataset.rd;OPEN_HER.clear();renderRota()});
 const OPEN_HER=new Set(),OPEN_CHG=new Set();
+$("rota-golf").addEventListener("click",async e=>{const b=e.target.closest("[data-golf]");if(!b)return;const v=b.dataset.golf,d=ROTA_SEL,g=dayInfo(d).golf;
+  await saveDayDoc(d,{golf:v==="none"?null:{kind:v,at:(g&&g.at)||"09:00",note:(g&&g.note)||"",noGym:g?g.noGym:true}});renderRota();try{renderDay()}catch(er){}});
+$("rota-golf").addEventListener("change",async e=>{const d=ROTA_SEL,g=dayInfo(d).golf;if(!g)return;const t=e.target,n={...g};
+  if(t.id==="golf-at"){if(!/^\d\d:\d\d$/.test(t.value))return;n.at=t.value}else if(t.id==="golf-nogym")n.noGym=t.checked;else if(t.id==="golf-note")n.note=t.value.trim();else return;
+  await saveDayDoc(d,{golf:n});renderRota();try{renderDay()}catch(er){}});
 /* Change a meal on one date: skip the planned row and add the new meal at the same time (or swap a meal already added for that day) */
 $("timeline").addEventListener("click",e=>{const b=e.target.closest("[data-rchg]");if(!b)return;const k=b.dataset.rchg;if(OPEN_CHG.has(k))OPEN_CHG.delete(k);else{OPEN_CHG.clear();OPEN_CHG.add(k)}renderRota()});
 $("timeline").addEventListener("change",async e=>{const k=e.target.dataset.rchgsel;if(k==null)return;const nid=e.target.value;if(!MEALS[nid])return;const d=ROTA_SEL,dd=D.days[d]||{},[t,id]=[k.slice(0,k.indexOf("|")),k.slice(k.indexOf("|")+1)];
@@ -3354,7 +3363,7 @@ function renderPrHome(){const el=$("hs-progress");if(!el)return;const wt=weightT
 function renderScHome(){const el=$("hs-schedule");if(!el)return;const runOn=!trOff().includes("run");
   const days=Array.from({length:7},(_,i)=>addDays(TODAY,i));
   el.innerHTML=`<div class="card nutin"><div class="row between"><span><h2>Next 7 days</h2><small class="note">Tap a day to change it</small></span></div>
-    <ul class="nutml scd">${days.map(d=>{const i=dayInfo(d),w=gymDay(d)?plannedWorkout(d):null,bits=[w?"Gym · "+w:i.type==="T"&&!(i.rugby&&i.rugby.noGym)?"Gym":null,i.rugby?rugbyLabel(i.rugby):null,runOn&&i.run?(typeof i.run==="string"?i.run:"Run"):null].filter(Boolean);
+    <ul class="nutml scd">${days.map(d=>{const i=dayInfo(d),w=gymDay(d)?plannedWorkout(d):null,bits=[w?"Gym · "+w:i.type==="T"&&!noGym(i)?"Gym":null,i.golf?golfLabel(i.golf):null,i.rugby?rugbyLabel(i.rugby):null,runOn&&i.run?(typeof i.run==="string"?i.run:"Run"):null].filter(Boolean);
       return `<li><button type="button" class="scrow" data-scday="${d}"><span class="nm"><span class="scdate${d===TODAY?" now":""}"><b>${d===TODAY?"Today":WD(d)}</b><small>${nice(d)}</small></span><span><b>${esc(i.label)}</b><small class="note" style="display:block">${esc(bits.join(" · ")||"Rest day")}</small></span></span><span class="pill ${i.type==="T"?"good":"warn"}">${i.type==="T"?"Train":"Rest"}</span></button></li>`}).join("")}</ul></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-scday]");if(!b)return;goPlan(b.dataset.scday);window.scrollTo({top:0});try{history.pushState({hub:"schedule",sub:"shifts"},"");HUB_PUSHED=true}catch(err){}});
 function renderNutHome(){const el=$("hs-nutrition");if(!el)return;const d=TODAY,info=dayInfo(d),P=TGd(d,info.type),t=eatenTotals(d),log=D.food[d]||{},e=log.eaten||{};
@@ -3392,7 +3401,7 @@ window.addEventListener("popstate",()=>{if(document.body.dataset.tab==="settings
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="28 Nov 2026 (c)";
+const APP_VERSION="28 Nov 2026 (d)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -3713,7 +3722,14 @@ function rugbyEditHTML(date){const inf=dayInfo(date),r=inf.rugby,wd=pd(date).toL
   ${r?`<div class="g2"><label class="note">Time<input type="time" id="rug-at" value="${esc(r.at)}"></label><label class="chkline"><input type="checkbox" id="rug-nogym" ${r.noGym?"checked":""}> Rugby only (no gym)</label></div>
   <label class="chkline"><input type="checkbox" id="rug-weekly" ${r.weekly?"checked":""}> Every ${wd}</label>`:`<p class="note">Pick Training or Match to add rugby to this day.</p>`}</div>`}
 function rugbyOf(date){const dd=D.days&&D.days[date]&&D.days[date].rugby;if(dd)return dd.none?null:{...dd,weekly:false};const w=D.rugby&&D.rugby.weekly&&D.rugby.weekly[pd(date).getDay()];return w?{...w,weekly:true}:null}
-function gymDay(d){const i=dayInfo(d);return i.type==="T"&&!(i.rugby&&i.rugby.noGym)}
+/* Golf on a date (D.days[date].golf = {kind,at,note,noGym}). With noGym the gym session is dropped and the split carries on to the next training day. */
+const GOLF_KINDS=[["18","18 holes"],["9","9 holes"],["range","Driving range"]];
+function golfLabel(g){return "Golf · "+((GOLF_KINDS.find(k=>k[0]===g.kind)||[,"18 holes"])[1])+(g.note?" · "+g.note:"")}
+const noGym=i=>!!((i.rugby&&i.rugby.noGym)||(i.golf&&i.golf.noGym));
+function golfEditHTML(date){const g=dayInfo(date).golf,cur=g?g.kind:"none";
+  return `<div class="rugbox golfbox"><span class="note">Golf</span><div class="opts" role="group" aria-label="Golf on this day">${[["none","None"],...GOLF_KINDS].map(([v,n])=>`<button type="button" class="opt" data-golf="${v}" aria-pressed="${cur===v}">${n}</button>`).join("")}</div>
+  ${g?`<div class="g2"><label class="note">Time<input type="time" id="golf-at" value="${esc(g.at||"09:00")}"></label><label class="chkline"><input type="checkbox" id="golf-nogym" ${g.noGym?"checked":""}> No gym this day</label></div><label class="note">Note<input type="text" id="golf-note" maxlength="40" value="${esc(g.note||"")}" placeholder="e.g. with Dad"></label>`:`<p class="note">Pick one to add golf to this day. It replaces the gym session unless you untick No gym.</p>`}</div>`}
+function gymDay(d){const i=dayInfo(d);return i.type==="T"&&!noGym(i)}
 async function saveRugbyWeekly(wd,v){const wk={...((D.rugby&&D.rugby.weekly)||{})};if(v)wk[wd]={...v,from:(wk[wd]&&wk[wd].from)||v.from||TODAY};else delete wk[wd];D.rugby={weekly:wk};if(db){try{await db.doc("prefs/rugby").set(D.rugby)}catch(e){}}renderDayAll()}
 async function setRugby(date,patch){const cur=rugbyOf(date),wd=pd(date).getDay();
   if(patch.kind==="none"){if(cur&&cur.weekly){await saveDayDoc(date,{rugby:{none:true}})}else await saveDayDoc(date,{rugby:null});return}
@@ -4668,11 +4684,11 @@ const shortLbl=inf=>inf.ot?(inf.ot==="day"?"Extra day":inf.ot==="night"?"Extra n
 const kindOf=inf=>inf.ot==="leave"?"leave":inf.slot==="day"?"day":inf.slot==="n1"||inf.slot==="n2"?"night":"off";
 function rotaSummary(def){const ds=(def||currentRota()).days,parts=[];let i=0;while(i<ds.length){let j=i;while(j<ds.length&&ds[j].type===ds[i].type)j++;const n=j-i,t=ds[i].type;parts.push(n+" "+(t==="day"?(n>1?"days":"day"):t==="night"?(n>1?"nights":"night"):"off"));i=j}return parts.join(", ")+", repeating"}
 function rotaDays(){const v=rotaView();if(v==="personal")return [...Array(cycleLen())].map((_,i)=>addDays(TODAY,i));if(v==="week"){const mon=addDays(mondayOf(TODAY),7*ROTA_WK);return [...Array(7)].map((_,i)=>addDays(mon,i))}return [...Array(7)].map((_,i)=>addDays(TODAY,i))}
-function rotaBarHTML(days){return days.map(d=>{const inf=dayInfo(d);return `<button class="rd k-${kindOf(inf)}${d===TODAY?" today":""}${inf.ot?" ot":""}" data-rd="${d}" data-t="${inf.type}" aria-pressed="${d===ROTA_SEL}"><b>${d===TODAY?"Today":WD(d)}</b><small>${pd(d).getDate()} · ${esc(shortLbl(inf))}${flexOf(d)?" · Flex":""}</small><span>${inf.rugby&&inf.rugby.noGym?"Rugby":inf.type==="T"?esc(plannedWorkout(d)||"Train"):"Rest"}</span>${inf.run?'<i class="rdot run" title="Run"></i>':""}${inf.rugby?'<i class="rdot rug" title="Rugby"></i>':""}</button>`}).join("")}
+function rotaBarHTML(days){return days.map(d=>{const inf=dayInfo(d);return `<button class="rd k-${kindOf(inf)}${d===TODAY?" today":""}${inf.ot?" ot":""}" data-rd="${d}" data-t="${inf.type}" aria-pressed="${d===ROTA_SEL}"><b>${d===TODAY?"Today":WD(d)}</b><small>${pd(d).getDate()} · ${esc(shortLbl(inf))}${flexOf(d)?" · Flex":""}</small><span>${inf.golf&&inf.golf.noGym?"Golf":inf.rugby&&inf.rugby.noGym?"Rugby":inf.type==="T"?esc(plannedWorkout(d)||"Train"):"Rest"}</span>${inf.run?'<i class="rdot run" title="Run"></i>':""}${inf.rugby?'<i class="rdot rug" title="Rugby"></i>':""}</button>`}).join("")}
 function monthHTML(){const base=pd(TODAY);base.setDate(1);base.setMonth(base.getMonth()+ROTA_MO);const first=iso(base),y=base.getFullYear(),m=base.getMonth(),last=new Date(y,m+1,0).getDate(),lead=(base.getDay()+6)%7;
   const cells=[];for(let i=0;i<lead;i++)cells.push('<div class="mc empty"></div>');
   for(let dd=1;dd<=last;dd++){const d=iso(new Date(y,m,dd)),inf=dayInfo(d),k=kindOf(inf),lg=D.workouts.some(w=>w.date===d);
-    cells.push(`<div class="mc k-${k}${d===TODAY?" today":""}${d<TODAY?" past":""}" title="${niceLong(d)}: ${esc(shortLbl(inf))}, ${inf.type==="T"?"training":"rest"}"><b>${dd}</b><span>${k==="day"?"D":k==="night"?"N":k==="leave"?"Leave":"Off"}</span><em>${inf.type==="T"&&!(inf.rugby&&inf.rugby.noGym)?`<i class="rdot ${lg?"done":"gym"}"></i>`:""}${inf.run?'<i class="rdot run"></i>':""}${inf.rugby?'<i class="rdot rug"></i>':""}</em></div>`)}
+    cells.push(`<div class="mc k-${k}${d===TODAY?" today":""}${d<TODAY?" past":""}" title="${niceLong(d)}: ${esc(shortLbl(inf))}, ${inf.type==="T"?"training":"rest"}"><b>${dd}</b><span>${k==="day"?"D":k==="night"?"N":k==="leave"?"Leave":"Off"}</span><em>${inf.type==="T"&&!noGym(inf)?`<i class="rdot ${lg?"done":"gym"}"></i>`:""}${inf.run?'<i class="rdot run"></i>':""}${inf.rugby?'<i class="rdot rug"></i>':""}</em></div>`)}
   return `<div class="row between mnav"><button class="btn small ghost" type="button" data-mo="-1" aria-label="Previous month">‹</button><b>${base.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</b><button class="btn small ghost" type="button" data-mo="1" aria-label="Next month">›</button></div>
   <div class="month">${["M","T","W","T","F","S","S"].map(x=>`<div class="mh">${x}</div>`).join("")}${cells.join("")}</div>
   <div class="klegend"><span><i class="lg k-day"></i>Day shift</span><span><i class="lg k-night"></i>Night shift</span><span><i class="lg k-off"></i>Day off</span><span><i class="lg k-leave"></i>Leave</span><span><i class="rdot gym"></i>Training day</span><span><i class="rdot done"></i>Trained</span><span><i class="rdot run"></i>Run</span>${IS_TRIAL?"":`<span><i class="rdot rug"></i>Rugby</span>`}</div>`}
@@ -5130,7 +5146,7 @@ function taExtraHTML(t){
   if(t==="train")return `<label class="field" for="ta-sess">Session<select id="ta-sess"><option value="">Next in your split</option>${ORDER.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></label>`;
   if(t==="run")return `<label class="field" for="ta-rt">Type<select id="ta-rt">${RTYPES.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label><label class="field" for="ta-rn">Note (optional)<input id="ta-rn" type="text" maxlength="40" placeholder="e.g. 5K"></label>`;
   if(t==="rugby")return `<label class="field" for="ta-rk">Rugby<select id="ta-rk"><option value="training">Training</option><option value="match">Match</option></select></label><label class="chkline" style="align-self:end"><input type="checkbox" id="ta-rng" checked> Rugby only (no gym)</label>`;
-  if(t==="golf")return `<label class="field" for="ta-gk">Golf<select id="ta-gk"><option>18 holes</option><option>9 holes</option><option>Driving range</option></select></label><label class="field" for="ta-gn">Note (optional)<input id="ta-gn" type="text" maxlength="40" placeholder="e.g. with Dad"></label>`;
+  if(t==="golf")return `<label class="field" for="ta-gk">Golf<select id="ta-gk">${GOLF_KINDS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select></label><label class="field" for="ta-gn">Note (optional)<input id="ta-gn" type="text" maxlength="40" placeholder="e.g. with Dad"></label><label class="chkline" style="align-self:end"><input type="checkbox" id="ta-gng" checked> No gym this day</label>`;
   if(t==="work")return `<label class="field" for="ta-txt">Work<input id="ta-txt" type="text" maxlength="80" placeholder="e.g. Overtime until 3pm"></label>`;
   return `<label class="field" for="ta-txt">Note<input id="ta-txt" type="text" maxlength="80" placeholder="e.g. Physio appointment"></label>`}
 const TA_DEF={meal:"12:00",food:"12:00",train:"17:00",run:"17:00",rugby:"19:00",golf:"09:00",work:"07:00",info:"12:00"};
@@ -5140,6 +5156,7 @@ function renderTadd(){const s=$("tadd-sum");if(!s)return;s.textContent=VIEW===TO
   (dd.add||[]).forEach((a,i)=>L_.push(`<li><span>${esc(a[0])} · <b>${esc(MEALS[a[1]]?MEALS[a[1]].m:a[1]==="train"?"Gym session":(a[2]||"Note"))}</b></span>${b("add",i)}</li>`));
   if(dd.gymAdd){const tr=rowsFor(dayInfo(VIEW)).find(r=>r[1]==="train"),gt=((D.food[VIEW]||{}).times||{}).train||(tr&&tr[0])||"";L_.push(`<li><span>${esc(gt)}${gt?" · ":""}<b>Gym session</b>${dd.session?" · "+esc(dd.session):""}</span>${b("gym")}</li>`)}
   if(dd.run&&dd.run.kind!=="none")L_.push(`<li><span>${esc(dd.run.at||"")} · <b>${esc(dd.run.label||"Run")}</b></span>${b("run")}</li>`);
+  if(dd.golf)L_.push(`<li><span>${esc(dd.golf.at||"")} · <b>${esc(golfLabel(dd.golf))}</b>${dd.golf.noGym?" · no gym":""}</span>${b("golf")}</li>`);
   if(dd.rugby&&!dd.rugby.none&&!(dd.gymAdd&&dd.gymAdd.hadRug))L_.push(`<li><span>${esc(dd.rugby.at||"")} · <b>${esc(rugbyLabel(dd.rugby))}</b>${dd.rugby.noGym?" · no gym":""}</span>${b("rugby")}</li>`);
   L_.sort((x,y)=>(x.match(/<span>(\d\d:\d\d)/)||[,"99"])[1].localeCompare((y.match(/<span>(\d\d:\d\d)/)||[,"99"])[1]));
   $("ta-list").innerHTML=L_.length?`<p class="note" style="margin:12px 0 4px">Added to this day only</p><ul class="oncel">${L_.join("")}</ul>`:""}
@@ -5152,6 +5169,7 @@ $("tadd").addEventListener("click",async e=>{const t=e.target.closest("button");
     if(k==="add"){const a=[...(dd.add||[])];a.splice(+t.dataset.i,1);await saveDayDoc(d,{add:a})}
     else if(k==="run")await saveDayDoc(d,{run:null});
     else if(k==="rugby")await saveDayDoc(d,{rugby:null});
+    else if(k==="golf")await saveDayDoc(d,{golf:null});
     else if(k==="gym"){const g=dd.gymAdd||{},p={gymAdd:null,type:g.prev||null,session:null};if(g.hadRug)p.rugby=g.rug||null;await saveDayDoc(d,p)}
     renderTadd();return}
   if(t.id!=="ta-save")return;
@@ -5162,7 +5180,7 @@ $("tadd").addEventListener("click",async e=>{const t=e.target.closest("button");
   else if(ty==="work"||ty==="info"){const x=$("ta-txt").value.trim();if(!x)return say(ty==="work"?"Type the shift":"Type the note");await add([at,ty,x])}
   else if(ty==="run"){const rt=$("ta-rt").value,n=$("ta-rn").value.trim(),label=rtLabel(rt)+(n?" · "+n:"");
     if(!info.run)await saveDayDoc(d,{run:{kind:rtKind(rt),at,label}});else await add([at,"run",label])}
-  else if(ty==="golf"){const n=$("ta-gn").value.trim();await add([at,"golf","Golf · "+$("ta-gk").value+(n?" · "+n:"")])}
+  else if(ty==="golf"){if(info.golf)return say("There's already golf on this day. Change it in Schedule.");await saveDayDoc(d,{golf:{kind:$("ta-gk").value,at,note:$("ta-gn").value.trim(),noGym:$("ta-gng").checked}})}
   else if(ty==="rugby"){if(info.rugby)return say("There's already rugby on this day. Change it in My weeks.");
     await saveDayDoc(d,{rugby:{kind:$("ta-rk").value,at,noGym:$("ta-rng").checked}})}
   else if(ty==="train"){const sess=$("ta-sess").value;
