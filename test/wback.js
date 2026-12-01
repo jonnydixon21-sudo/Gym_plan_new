@@ -23,6 +23,7 @@ await p.click('#rest-back');await p.waitForTimeout(300);ok('rest button returns'
 await p.click('#rest-x');await p.waitForTimeout(200);
 // abs with weight
 await p.click('#w-abs-tog');await p.waitForTimeout(150);
+ok('abs above session notes',await p.evaluate(()=>!!(document.getElementById('w-abs').compareDocumentPosition(document.getElementById('w-notes'))&Node.DOCUMENT_POSITION_FOLLOWING)));
 ok('abs row has kg and reps',await vis('[data-absk="0"]')&&await vis('[data-absr="0"]'));
 await p.selectOption('select[data-absn="0"]','Cable crunch');await p.fill('[data-absk="0"]','27.5');await p.fill('[data-absr="0"]','12');
 await p.click('#w-abs-add');await p.waitForTimeout(100);ok('new line copies weight',await p.$eval('[data-absk="1"]',e=>e.value)==='27.5');await p.fill('[data-absr="1"]','10');

@@ -2828,8 +2828,8 @@ function renderLive(){try{updWBack()}catch(e){}
   <div class="card"><h3>Add exercise</h3><div class="form"><label class="field" for="w-addsel">From your list<select id="w-addsel"><option value="">Choose…</option>${opts}</select></label><label class="field" for="w-addnew">Or a new one<input id="w-addnew" data-exac="1" autocomplete="off" type="text" maxlength="60" placeholder="e.g. Cable crunch"></label></div><div class="row"><button class="btn" id="w-add">Add</button></div></div>
   ${injBanner()?`<div class="card">${injBanner()}</div>`:""}
   ${W.deload?`<div class="card deload on"><b>Deload session</b><p class="note">Fewer sets than usual. Keep the weights, finish each set with 2–3 reps in reserve.</p></div>`:""}
-  <div class="card"><label class="field" for="w-notes">Session notes (energy, niggles, anything)<input id="w-notes" type="text" maxlength="200" value="${esc(W.notes||"")}"></label></div>
   ${absHTML()}
+  <div class="card"><label class="field" for="w-notes">Session notes (energy, niggles, anything)<input id="w-notes" type="text" maxlength="200" value="${esc(W.notes||"")}"></label></div>
   <div class="wfin"><button class="btn primary" type="button" data-finish="1">Finish workout</button><p class="note">You'll rate the session and see your summary next.</p></div>`;
 }
 $("w-live").addEventListener("change",e=>{if(e.target.dataset.rest!==undefined&&W){const ex=W.exercises[+e.target.dataset.rest];D.rest={...(D.rest||{}),[norm(ex.name)]:+e.target.value};if(db)db.doc("prefs/rest").set({map:D.rest}).catch(()=>{});return}if(e.target.dataset.f==="rir"&&W){W.exercises[+e.target.dataset.ex].sets[+e.target.dataset.s].rir=e.target.value;saveLive()}
@@ -3406,7 +3406,7 @@ window.addEventListener("popstate",()=>{if(document.body.dataset.tab==="settings
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="1 Dec 2026 (b)";
+const APP_VERSION="1 Dec 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
