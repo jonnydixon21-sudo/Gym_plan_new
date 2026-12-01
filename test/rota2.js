@@ -25,9 +25,10 @@ await p.click('[data-wk="0"]');await p.reload();await p.waitForTimeout(900);awai
 ok('remembers week view',await p.evaluate(()=>L.rotaView==='week'&&!document.getElementById('rota-nav').hidden));
 await p.click('[data-rv="month"]');await p.waitForTimeout(200);
 const mon=await p.evaluate(()=>({cells:document.querySelectorAll('#rota-month .mc:not(.empty)').length,today:!!document.querySelector('#rota-month .mc.today'),barHidden:document.getElementById('rota').hidden,card:getComputedStyle(document.getElementById("rota-card")).display==="none",kinds:[...new Set([...document.querySelectorAll('#rota-month .mc:not(.empty)')].map(c=>c.className.match(/k-(\w+)/)[1]))].join()}));
-ok('month view',mon.cells===30&&mon.today&&mon.barHidden&&mon.card&&mon.kinds.split(',').length===3,JSON.stringify(mon));
+const dim=await p.evaluate(()=>{const d=pd(TODAY);return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}),nextName=await p.evaluate(()=>{const d=pd(TODAY);return new Date(d.getFullYear(),d.getMonth()+1,1).toLocaleDateString('en-GB',{month:'long'})});
+ok('month view',mon.cells===dim&&mon.today&&mon.barHidden&&mon.card&&mon.kinds.split(',').length===3,JSON.stringify(mon));
 await p.screenshot({path:SH+'rota-month.png'});
-await p.click('[data-mo="1"]');await p.waitForTimeout(150);ok('next month',(await p.textContent('#rota-month .mnav b')).includes('December'));
+await p.click('[data-mo="1"]');await p.waitForTimeout(150);ok('next month',(await p.textContent('#rota-month .mnav b')).includes(nextName));
 await p.click('[data-rv="custom"]');await p.waitForTimeout(200);
 ok('custom shows 8 days',await p.evaluate(()=>document.querySelectorAll('#rota-custom li').length===8));
 await p.screenshot({path:SH+'rota-custom.png',fullPage:true});
