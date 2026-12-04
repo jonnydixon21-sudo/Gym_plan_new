@@ -2856,6 +2856,7 @@ $("w-live").addEventListener("click",async e=>{
     ex.name=name;ex.from=back?undefined:orig;ex.note=back&&tp?tp.note:(a?a[1]:(FULL_CUES[name]||(tp&&tp.note)||""));
     {const dft=exDefault(name);if(dft){ex.groups=ex.groups.map(([n])=>[n,dft.reps]);ex.sets.forEach(x=>{if(!x.done)x.target=dft.reps})}}
     if(!ex.from)delete ex.from;
+    refill(ex);
     /* "always" changes this workout itself, so Split, Details view and Start a workout all show the same thing */
     if(always){const tp0=TEMPLATES.find(x=>x.title===W.title);if(tp0){const cur=tplOf(tp0.title),prog=D.program||{};const ex2=cur.ex.map(e=>norm(e.name)===norm(orig)||norm(e.name)===norm(ex.from||"")?{...e,name,note:ex.note||"",...(exDefault(name)?{groups:e.groups.map(([n])=>[n,exDefault(name).reps])}:{})}:e);
       D.program={...prog,days:{...(prog.days||{}),[tp0.key]:ex2},log:[...(prog.log||[]),{date:TODAY,text:`${W.title}: ${orig} changed to ${name}`}]};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}
@@ -2890,7 +2891,7 @@ $("w-live").addEventListener("click",async e=>{
   if(t.dataset.rmset){const ex=W.exercises[+t.dataset.rmset];ex.sets.pop();saveLive();renderLive();return}
   if(t.dataset.rmex){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again";return}W.exercises.splice(+t.dataset.rmex,1);saveLive();renderLive();return}
   if(t.id==="w-add"){const n=($("w-addnew").value.trim()||$("w-addsel").value).trim();if(!n)return;
-    const tp=TEMPLATES.flatMap(x=>x.ex).find(x=>norm(x.name)===norm(n));W.exercises.push(mkEx(tp?tp.name:n,tp?tp.groups:null,tp?tp.note:""));saveLive();renderLive();
+    const tp=TEMPLATES.flatMap(x=>x.ex).find(x=>norm(x.name)===norm(n));W.exercises.push(mkEx(tp?tp.name:n,tp?tp.groups:null,tp?tp.note:""));autoFill(W.exercises[W.exercises.length-1]);saveLive();renderLive();
     document.querySelector(`.wex[data-ex="${W.exercises.length-1}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(t.id==="w-cancel"){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again to discard";return}endSession();return}
   if(t.id==="w-finish"||t.dataset.finish){finishSession();return}
@@ -3406,7 +3407,7 @@ window.addEventListener("popstate",()=>{if(document.body.dataset.tab==="settings
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="1 Dec 2026 (c)";
+const APP_VERSION="4 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4407,6 +4408,8 @@ function platePanel(ei){const ex=W.exercises[ei],bar=+(L.bar||barDef()),s=ex.set
   return `<div class="plates"><div class="row between"><b>Plates for ${kg?kg+"kg":"–"}</b><span class="row"><span class="note">Bar</span>${(unitW()==="lb"?[45,35,25]:[20,15,10]).map(b=>`<button type="button" class="chip" data-bar="${b}" aria-pressed="${bar===b}">${b}kg</button>`).join("")}</span></div>
   <p class="mono">${!kg?"Type a weight in the kg box first.":!r?`Lighter than the ${bar}kg bar.`:r.out.length?"Each side: "+r.out.join(" + "):"Just the bar."}${r&&r.left?` <span class="note">(${r.left}kg can't be made with standard plates)</span>`:""}</p></div>`}
 async function saveSS(){const t=TEMPLATES.find(x=>x.title===W.title);if(!t)return;const names=W.exercises.filter((e,i)=>e.ss&&i<W.exercises.length-1).map(e=>norm(e.name));D.ssmap={...(D.ssmap||{}),[t.key]:names};if(db){try{await db.doc("prefs/supersets").set({map:D.ssmap})}catch(e){}}}
+/* after a swap the old exercise's suggested weights no longer apply: clear them on sets not done yet and suggest from the new exercise's history */
+function refill(ex){ex.sets.forEach(s=>{if(s.done)return;delete s.sug;delete s.sugWhy;delete s.dropFrom;delete s.dropPct;if(s.auto){s.kg="";delete s.auto}});autoFill(ex)}
 /* auto-fill: each set starts with last time's weight, or the next weight up when you hit the top of the range on every set */
 function autoFill(ex){const h=liftHistory()[norm(ex.name)];if(!h||!h.ss.length)return;const cur=h.ss[h.ss.length-1];if(cur.bw)return;
   const hi=rr(ex.sets[0]&&ex.sets[0].target).hi||topRange(ex.name),allTop=cur.sets.every(s=>+s.reps>=hi),mx=Math.max(...cur.sets.map(s=>+s.kg||0)),inc=incFor(mx);
@@ -5307,7 +5310,10 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 /* ---------- boot ---------- */
 $("c-date").value=TODAY;$("p-date").value=TODAY;
 function renderAll(){renderToday();renderProgress();renderGym();renderPhotos();renderAdjust();renderReviews();renderRecs();renderVideoCard()}
-if(L.live&&L.live.exercises){W=L.live;startTick()}
+if(L.live&&L.live.exercises){W=L.live;
+  /* repair workouts started before the swap fix: a swapped exercise with nothing done yet gets suggestions from its own history */
+  try{let fx=false;W.exercises.forEach(ex=>{if(ex.from&&!ex.sets.some(s=>s.done)&&ex.sets.some(s=>s.sug)){refill(ex);fx=true}});if(fx)saveLive()}catch(e){}
+  startTick()}
 if(L.shop&&L.shop.start)D.shop=L.shop;
 renderPlans();renderRota();renderShop();renderPrep();renderAll();renderLive();show(L.tab||"today");setupFolds();startUnits();
 const keepPlace=()=>{L.place={y:Math.round(window.scrollY),t:Date.now()};saveL()};
