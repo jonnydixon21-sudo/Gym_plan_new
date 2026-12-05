@@ -7,8 +7,8 @@ const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.
 await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(1000);
 const vis=sel=>p.evaluate(s=>{const e=document.querySelector(s);return !!e&&e.offsetParent!==null},sel);
 await p.evaluate(async()=>{for(let i=0;i<8;i++)await saveCheckin(addDays(TODAY,-7+i),{weight:88+i*0.05})});
-const T={training:['gym','run','library'],progress:['body','lifts','photos','coach'],schedule:['shifts','days','rundays']};
-const pane={gym:'view-gym',run:'view-run',library:'view-library',body:'view-progress',lifts:'view-lifts',photos:'view-photos',coach:'view-coach',shifts:'food-shifts',days:'food-days',rundays:'pane-rundays'};
+const T={training:['gym','run','library'],progress:['body','lifts','photos','coach','catchup'],schedule:['shifts','days','rundays']};
+const pane={gym:'view-gym',run:'view-run',library:'view-library',body:'view-progress',lifts:'view-lifts',photos:'view-photos',coach:'view-coach',catchup:'view-catchup',shifts:'food-shifts',days:'food-days',rundays:'pane-rundays'};
 for(const [t,ks] of Object.entries(T)){
   await p.click('#tab-'+t);await p.waitForTimeout(300);
   ok(t+' opens on its home page',await vis('#hub-'+t)&&!(await vis(`[data-hubhead="${t}"]`)));
