@@ -2677,7 +2677,9 @@ function newSession(tpl){if(typeof EDIT!=="undefined"&&EDIT&&EDIT.saved!==false)
 /* Rep range per exercise: set in Exercises (Edit or + Add exercise). Used when the exercise is added or swapped in, and saving a new one changes it in every workout */
 const REP_OPTS=["3-5","4-6","5-8","6-8","6-10","8-10","8-12","10-12","10-15","12-15","15-20","20-30"];
 const okReps=r=>/^\d{1,2}(-\d{1,2})?$/.test(String(r||""))&&(!String(r).includes("-")||+String(r).split("-")[0]<=+String(r).split("-")[1]);
-function exDefault(name){const o=D.exdb&&D.exdb[norm(name)];return o&&okReps(o.reps)?{reps:o.reps,sets:+o.sets||null}:null}
+/* the exercise's rep range: the one saved in Exercises, otherwise the one it already has in your workouts (what Exercises → Edit shows) */
+function exDefault(name){const o=D.exdb&&D.exdb[norm(name)];if(o&&okReps(o.reps))return {reps:o.reps,sets:+o.sets||null};
+  if(!name||!norm(name))return null;const w=repsInSplit(name)[0];return w&&w.g.length&&okReps(w.g[0][1])?{reps:w.g[0][1],sets:w.g.reduce((a,g)=>a+(+g[0]||0),0)||null}:null}
 function repsInSplit(name){const k=norm(name),out=[];TEMPLATES.forEach(t=>{const c=tplOf(t.title);((c&&c.ex)||[]).forEach(e=>{if(norm(e.name)===k)out.push({w:c.title,g:e.groups})})});return out}
 async function setRepsEverywhere(name,r){const k=norm(name),prog=D.program||{},days={...(prog.days||{})};let n=0;
   TEMPLATES.forEach(t=>{const c=tplOf(t.title);if(!c||!c.ex.some(e=>norm(e.name)===k))return;days[t.key]=c.ex.map(e=>norm(e.name)===k?{...e,groups:e.groups.map(([s])=>[s,r])}:e);n++});
@@ -2781,7 +2783,10 @@ async function editUndo(){const d=EDIT;if(!d)return;clearTimeout(ED_T);
     D.program={...prog,days,names,log:[...(prog.log||[]),{date:TODAY,text:`Undid changes to ${d.orig.title}`}]};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}}
   EDIT=null;renderStart();renderProgSugs()}
 $("split-card").addEventListener("input",e=>{if(!EDIT)return;const t=e.target,i=t.dataset.i;
-  if(t.id==="ed-name")EDIT.name=t.value;else if(t.classList.contains("ed-n")){const r=EDIT.ex[+i];r.name=t.value;const dft=exDefault(t.value);if(dft&&(r.sets==="2x8-12"||r.auto)){r.sets=`${dft.sets||2}x${dft.reps}`;r.auto=1;const si=document.querySelector(`.ed-s[data-i="${i}"]`);if(si)si.value=r.sets}}else if(t.classList.contains("ed-s")){EDIT.ex[+i].sets=t.value;delete EDIT.ex[+i].auto;t.classList.toggle("bad",!!t.value.trim()&&!parseSets(t.value))}else return;
+  if(t.id==="ed-name")EDIT.name=t.value;else if(t.classList.contains("ed-n")){const r=EDIT.ex[+i],was=norm(r.name||"");r.name=t.value;const dft=exDefault(t.value);
+    /* picking an exercise gives the row that exercise's rep range: a new row also takes its usual sets, an existing row keeps its number of sets */
+    if(dft&&norm(t.value)!==was){const fresh=r.isNew&&(r.sets==="2x8-12"||r.auto),cnt=(String(r.sets).match(/(\d+)\s*[x×]/gi)||[]).reduce((a,m)=>a+parseInt(m),0);
+      r.sets=`${fresh?(dft.sets||2):(cnt||dft.sets||2)}x${dft.reps}`;r.auto=1;const si=document.querySelector(`.ed-s[data-i="${i}"]`);if(si)si.value=r.sets}}else if(t.classList.contains("ed-s")){EDIT.ex[+i].sets=t.value;delete EDIT.ex[+i].auto;delete EDIT.ex[+i].isNew;t.classList.toggle("bad",!!t.value.trim()&&!parseSets(t.value))}else return;
   ED_FOCUS=t.id==="ed-name"?{sel:"#ed-name",v:t.value}:{sel:`.${t.classList.contains("ed-n")?"ed-n":"ed-s"}[data-i="${i}"]`,v:t.value};edSoon()});
 $("split-card").addEventListener("click",async e=>{if(W)return;
   const ce=e.target.closest("[data-edit]");if(ce){editOpen(ce.dataset.edit);return}
@@ -2795,7 +2800,7 @@ async function tplsClick(e){if(W)return;const inEd=!!e.target.closest("#sp-edit"
     D.program={...prog,custom:{...(prog.custom||{}),[key]:{title}}};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}editOpen(title);return}
   if(EDIT&&inEd){const t=e.target.closest("button");if(!t)return;const D_=EDIT;
     if(t.id==="ed-cancel"){await editUndo();return}
-    if(t.id==="ed-add"){D_.ex.push({name:"",sets:"2x8-12",note:""});D_.err="";renderStart();const ins=$("sp-edit").querySelectorAll(".ed-n");if(ins.length)ins[ins.length-1].focus();return}
+    if(t.id==="ed-add"){D_.ex.push({name:"",sets:"2x8-12",note:"",isNew:1});D_.err="";renderStart();const ins=$("sp-edit").querySelectorAll(".ed-n");if(ins.length)ins[ins.length-1].focus();return}
     if(t.id==="ed-save"){await editSave();return}
     if(t.id==="ed-reset"){if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Tap again to reset";return}
       const prog=D.program||{},days={...(prog.days||{})},names={...(prog.names||{})};delete days[D_.key];delete names[D_.key];const cu={...(prog.custom||{})};let sp=prog.split||null;const bp=prog.base&&D_.key.startsWith("s_")&&splitProgram(prog.base.id,prog.base.n);if(bp&&bp.days[D_.key]){days[D_.key]=bp.days[D_.key];cu[D_.key]=bp.custom[D_.key]}else if(cu[D_.key]){delete cu[D_.key];if(sp)sp=sp.filter(k=>k!==D_.key)}D.program={...prog,days,names,custom:cu,split:sp};applyNames();EDIT=null;
@@ -2908,7 +2913,7 @@ $("w-live").addEventListener("click",async e=>{
   if(t.dataset.rmset){const ex=W.exercises[+t.dataset.rmset];ex.sets.pop();saveLive();renderLive();return}
   if(t.dataset.rmex){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again";return}W.exercises.splice(+t.dataset.rmex,1);saveLive();renderLive();return}
   if(t.id==="w-add"){const n=($("w-addnew").value.trim()||$("w-addsel").value).trim();if(!n)return;
-    const tp=TEMPLATES.flatMap(x=>x.ex).find(x=>norm(x.name)===norm(n));W.exercises.push(mkEx(tp?tp.name:n,tp?tp.groups:null,tp?tp.note:""));autoFill(W.exercises[W.exercises.length-1]);saveLive();renderLive();
+    const tp=TEMPLATES.flatMap(x=>x.ex).find(x=>norm(x.name)===norm(n)),nm=tp?tp.name:n;W.exercises.push(mkEx(nm,tp&&!exDefault(nm)?tp.groups:null,tp?tp.note:""));autoFill(W.exercises[W.exercises.length-1]);saveLive();renderLive();
     document.querySelector(`.wex[data-ex="${W.exercises.length-1}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(t.id==="w-cancel"){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again to discard";return}endSession();return}
   if(t.id==="w-finish"||t.dataset.finish){finishSession();return}
@@ -3501,7 +3506,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CU_DAY){CU_DAY=null
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="5 Dec 2026 (a)";
+const APP_VERSION="11 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));

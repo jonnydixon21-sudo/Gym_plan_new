@@ -35,4 +35,19 @@ await p.evaluate(()=>{document.getElementById('split-card').open=true});await p.
 await p.click('#ed-add');await p.waitForTimeout(150);const n=await p.$$eval('.ed-n',e=>e.length);
 await p.fill(`.ed-n[data-i="${n-1}"]`,'Pendulum squat');await p.waitForTimeout(200);
 ok('editor row picks up 3x6-8',(await p.$eval(`.ed-s[data-i="${n-1}"]`,e=>e.value))==='3x6-8',await p.$eval(`.ed-s[data-i="${n-1}"]`,e=>e.value));
+// picking from the list, and changing an existing row to another exercise, both take its rep range
+await p.click('#ed-add');await p.waitForTimeout(150);const m=await p.$$eval('.ed-n',e=>e.length);
+await p.click(`.ed-n[data-i="${m-1}"]`);await p.keyboard.type('Pendu');await p.waitForTimeout(200);await p.click('.acbox button');await p.waitForTimeout(200);
+ok('new row picked from the list gets 3x6-8',(await p.$eval(`.ed-s[data-i="${m-1}"]`,e=>e.value))==='3x6-8',await p.$eval(`.ed-s[data-i="${m-1}"]`,e=>e.value));
+const s1=await p.$eval('.ed-s[data-i="1"]',e=>e.value),c1=(s1.match(/(\d+)\s*x/gi)||[]).reduce((a,x)=>a+parseInt(x),0);
+await p.fill('.ed-n[data-i="1"]','');await p.click('.ed-n[data-i="1"]');await p.keyboard.type('Pendulum squat');await p.waitForTimeout(200);await p.keyboard.press('Escape');
+ok('existing row changed to it keeps its sets, takes 6-8',(await p.$eval('.ed-s[data-i="1"]',e=>e.value))===`${c1}x6-8`,s1+' -> '+await p.$eval('.ed-s[data-i="1"]',e=>e.value));
+await p.click('#ed-save');await p.waitForTimeout(500);
+ok('saved workout matches Exercises',await p.evaluate(()=>repsInSplit('Pendulum squat').every(x=>x.g.every(g=>g[1]==='6-8'))),await p.evaluate(()=>JSON.stringify(repsInSplit('Pendulum squat'))));
+ok('nothing extra stored',await p.evaluate(()=>!JSON.stringify(D.program||{}).includes('isNew')));
+// an exercise with no saved range uses the one it has in your workouts
+const other=await p.evaluate(()=>{const t=tplOf(TEMPLATES[1].title).ex.find(e=>!exDefault0(e.name));return t?{n:t.name,r:t.groups[0][1]}:null;function exDefault0(n){const o=D.exdb[norm(n)];return o&&o.reps}});
+if(other){await p.evaluate(()=>goTo('training','gym'));await p.click('.tw button[data-tpl]');await p.click('#pv-start');await p.waitForTimeout(300);
+  await p.fill('#w-addnew',other.n);await p.keyboard.press('Escape');await p.click('#w-add');await p.waitForTimeout(300);
+  ok('added mid-workout uses its usual range',await p.evaluate(r=>{const e=W.exercises[W.exercises.length-1];return e.groups.every(g=>g[1]===r)},other.r),JSON.stringify(other));await p.evaluate(()=>endSession())}
 console.log('errors:',JSON.stringify(errs.slice(0,5)));console.log('FAILS',fails);await b.close()})();
