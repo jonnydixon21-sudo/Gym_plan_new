@@ -1488,9 +1488,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const iso=d=>{const z=new Date(d);return z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0")+"-"+String(z.getDate()).padStart(2,"0")};
 const pd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12)};
 /* Your "day" runs from when you wake up, not midnight: after a night shift it rolls over when the shift ends (7am), otherwise at 4am */
-const TODAY=(()=>{const now=new Date(),cal=iso(now),h=now.getHours();const y=new Date(now);y.setDate(y.getDate()-1);const yd=iso(y);
+/* the app's "today" (before 4am, or before 7am after a night shift, still counts as the day before) */
+function todayCalc(){const now=new Date(),cal=iso(now),h=now.getHours();const y=new Date(now);y.setDate(y.getDate()-1);const yd=iso(y);
   const slot=d=>{let o=null;try{o=((JSON.parse(localStorage.getItem("gym-plan-v1")||"{}")||{}).shifts||{})[d]}catch(e){}if(o==="night")return "n1";if(o)return o;const n=Math.round((pd(d)-pd(CYCLE_START))/864e5);return PATTERN[((n%PATTERN.length)+PATTERN.length)%PATTERN.length].slot};
-  if(h<4)return yd;if(h<7&&(slot(yd)==="n1"||slot(yd)==="n2"))return yd;return cal})();
+  if(h<4)return yd;if(h<7&&(slot(yd)==="n1"||slot(yd)==="n2"))return yd;return cal}
+const TODAY=todayCalc();
+/* left open overnight (phones keep the app paused in the background): when the day has moved on, reload so Today, targets and the plan show the new day.
+   Not while a workout is running or you're typing. */
+function dayRollover(){try{if(document.visibilityState!=="visible"||todayCalc()===TODAY)return;if(typeof W!=="undefined"&&W)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;location.reload()}catch(e){}}
+document.addEventListener("visibilitychange",dayRollover);window.addEventListener("pageshow",dayRollover);setInterval(dayRollover,60000);
 const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
 function logicalToday(){const now=new Date(),cal=iso(now),h=now.getHours(),yd=addDays(cal,-1);if(h<4)return yd;const ys=rawSlot(yd);if(h<7&&(ys==="n1"||ys==="n2"))return yd;return cal}
 const nice=s=>pd(s).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
@@ -3506,7 +3512,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CU_DAY){CU_DAY=null
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="11 Dec 2026 (a)";
+const APP_VERSION="11 Dec 2026 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
