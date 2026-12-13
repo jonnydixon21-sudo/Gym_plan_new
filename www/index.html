@@ -330,6 +330,12 @@ button.more{border:1px solid var(--line);background:var(--surface);color:var(--i
 .alt{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;display:grid;gap:2px}
 .alt b{font-family:var(--f-display)}
 .alt .mono{font-size:.76rem;color:var(--muted)}
+.swkeep{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;margin:6px 0 10px}
+.swkeep span{display:grid;gap:2px}.swkeep small{color:var(--muted);font-size:.82rem;line-height:1.3}
+.swkeep input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.swkeep input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.swkeep input:checked{background:var(--accent)}.swkeep input:checked::after{transform:translateX(18px)}.swkeep input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.swnote{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin:6px 0}
 .exalts{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}
 .swany{display:grid;gap:4px;margin-top:4px}.swany input{flex:1;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .exalt{border:1.5px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 11px;text-align:left;display:grid;gap:2px}
@@ -2832,7 +2838,7 @@ function renderLive(){try{updWBack()}catch(e){}
     const g=groupOf(ex),alts=g?ALTG[g].x.filter(a=>norm(a[0])!==norm(ex.name)):[],orig=ex.from||ex.name;
     const ai=AI_ALTS[ei]||[];
     const panel=SWAP_EX===ei?`<div class="exalts"><b>${g?`Alternatives · ${esc(ALTG[g].m)}`:"Alternatives"}</b>
-      <label class="field" style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" id="sw-always" style="width:20px;height:20px"> Tick first to change ${esc(W.title)} so it always uses your pick instead of ${esc(orig)}</label>
+      <label class="swkeep"><input type="checkbox" id="sw-always" role="switch"><span><b>Always use my pick in ${esc(W.title)}</b><small>Off: just for today. On: ${esc(W.title)} changes for good, replacing ${esc(orig)}.</small></span></label>
       ${alts.map(a=>`<button class="exalt" data-pickalt="${ei}" data-name="${esc(a[0])}"><b>${esc(a[0])}</b><span>${esc(a[1])}</span></button>`).join("")}
       ${ai.map(a=>`<button class="exalt" data-pickalt="${ei}" data-name="${esc(a.name)}"><b>${esc(a.name)}</b><span>${esc(a.why||"")}</span></button>`).join("")}
       ${(()=>{const pi=exInfo(ex.name);if(!pi)return "";const done=new Set(D.workouts.flatMap(w=>(w.exercises||[]).map(e=>norm(e.name))));
@@ -2842,6 +2848,7 @@ function renderLive(){try{updWBack()}catch(e){}
       <div class="swany"><label class="note" for="sw-any">Or pick any exercise (type to search, or type a new one)</label><div class="row" style="flex-wrap:nowrap"><input id="sw-any" list="sw-list" placeholder="e.g. Machine chest press" autocomplete="off"><button class="btn small primary" type="button" data-pickany="${ei}">Swap</button></div><datalist id="sw-list">${libNames().map(x=>`<option value="${esc(x.n)}">`).join("")}</datalist></div>
       <div class="row">${sample?`<button class="btn small" id="sw-ai" data-ex="${ei}">Ask Claude for more</button>`:""}<button class="btn small ghost" id="sw-close">Close</button><span class="err" id="sw-err"></span></div></div>`:"";
     return `<div class="wex${ex.ss||(ei>0&&W.exercises[ei-1].ss)?" ssx":""}" data-ex="${ei}"><div class="top"><div><b>${esc(ex.name)}</b><small>${ex.groups.map(([n,r])=>`${n} × ${r}`).join(" then ")}${last?` · last ${nice(last.date)}`:""}${ex.from?` · swapped from ${esc(ex.from)}${swapInfo(ex.from)?` until ${nice(swapInfo(ex.from).until)}`:""}`:""}</small></div><div class="row" style="flex-wrap:nowrap"><button class="btn small" data-swapex="${ei}">Swap</button><button class="x" data-rmex="${ei}">Remove</button></div></div>${panel}
+    ${ex.from&&!swapInfo(ex.from)?`<div class="swnote"><span>Swapped for today only.</span><button class="btn small" type="button" data-swapkeep="${ei}">Keep it in ${esc(W.title)}</button></div>`:""}
     <div class="extools"><label class="note restpick">Rest <select data-rest="${ei}" aria-label="Rest time for ${esc(ex.name)}">${[45,60,75,90,105,120,150,180,210,240,300].map(v=>`<option value="${v}" ${restOf(ex,ex.sets[0]&&ex.sets[0].target)===v?"selected":""}>${mmss(v)}</option>`).join("")}</select></label>${ei<W.exercises.length-1?`<button type="button" class="chip${ex.ss?"":" ghost"}" data-ss="${ei}" aria-pressed="${!!ex.ss}">${ex.ss?"Superset ✓":"Superset with next"}</button>`:""}${workKg(ex)>0?`<button type="button" class="chip" data-wu="${ei}" aria-pressed="${wuOpen(ei)}">Warm-up</button>`:""}${isBar(ex)?`<button type="button" class="chip" data-plates="${ei}" aria-pressed="${PLATE_EX===ei}">Plates</button>`:""}</div>
     ${ex.ss?`<p class="note ssnote">Superset with <b>${esc(W.exercises[ei+1].name)}</b>: go straight to it, rest after.</p>`:ei>0&&W.exercises[ei-1].ss?`<p class="note ssnote">Second half of a superset. Rest after this one.</p>`:""}
     ${wuOpen(ei)&&workKg(ex)>0?warmPanel(ei):""}${PLATE_EX===ei?platePanel(ei):""}
@@ -2885,12 +2892,10 @@ $("w-live").addEventListener("click",async e=>{
     {const dft=exDefault(name);if(dft){ex.groups=ex.groups.map(([n])=>[n,dft.reps]);ex.sets.forEach(x=>{if(!x.done)x.target=dft.reps})}}
     if(!ex.from)delete ex.from;
     refill(ex);
-    /* "always" changes this workout itself, so Split, Details view and Start a workout all show the same thing */
-    if(always){const tp0=TEMPLATES.find(x=>x.title===W.title);if(tp0){const cur=tplOf(tp0.title),prog=D.program||{};const ex2=cur.ex.map(e=>norm(e.name)===norm(orig)||norm(e.name)===norm(ex.from||"")?{...e,name,note:ex.note||"",...(exDefault(name)?{groups:e.groups.map(([n])=>[n,exDefault(name).reps])}:{})}:e);
-      D.program={...prog,days:{...(prog.days||{}),[tp0.key]:ex2},log:[...(prog.log||[]),{date:TODAY,text:`${W.title}: ${orig} changed to ${name}`}]};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}
-      if(typeof D.exswaps[orig]==="string"){const map={...D.exswaps};delete map[orig];D.exswaps=map;if(db){try{await db.doc("prefs/swaps").set({map})}catch(err){}}}
-      ex.from=undefined;delete ex.from}}
+    if(always)await swapKeep(ex,orig,name);
     SWAP_EX=null;saveLive();renderLive();return}
+  if(t.dataset.swapkeep!=null){const ex=W.exercises[+t.dataset.swapkeep];if(!ex||!ex.from)return;await swapKeep(ex,ex.from,ex.name);saveLive();renderLive();
+    const tt=$("w-ss-toast");if(tt){tt.textContent=`${W.title} now uses ${ex.name}`;setTimeout(()=>{if(tt)tt.textContent=""},3500)}return}
   if(t.id==="sw-ai"){const ei=+t.dataset.ex,ex=W.exercises[ei];t.disabled=true;t.textContent="Thinking…";
     try{const r=await sample.json(`Suggest 4 gym exercise alternatives to "${ex.from||ex.name}" that train the same muscles, for someone in a commercial gym doing ${SETUP.mode==="cut"?"fat loss":SETUP.mode==="maintain"?"maintaining weight":"a slow bulk"} while building or keeping muscle${SETUP.injuries?". Injuries to work around: "+SETUP.injuries:""}. Prefer machines and cables that are easy to progress. Don't include "${ex.name}". Return JSON: [{"name":string,"why":string}] with "why" under 15 words.`,{modelTier:"quick"});
       AI_ALTS[ei]=(Array.isArray(r)?r:[]).filter(x=>x&&x.name).slice(0,5);}
@@ -2952,6 +2957,12 @@ function updWBack(){const wb=$("wback"),rb=$("rest-back");if(!wb||!rb)return;con
   if(away){const done=W.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=W.exercises.reduce((a,e)=>a+e.sets.length,0);$("wback-t").textContent=W.title||"Workout";$("wback-s").textContent=`In progress · ${done}/${tot} sets`}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#wback-go,#rest-back");if(!t||!W)return;show("training","gym");
   setTimeout(()=>{const x=document.querySelector("#w-live .whead")||$("w-live");if(x)window.scrollTo({top:Math.max(0,x.getBoundingClientRect().top+window.scrollY-8)})},30)});
+/* "always": change the workout itself, so Split, Details view and Start a workout all show the same thing */
+async function swapKeep(ex,orig,name){const tp0=TEMPLATES.find(x=>x.title===W.title);if(!tp0)return;const cur=tplOf(tp0.title),prog=D.program||{};
+  const ex2=cur.ex.map(e=>norm(e.name)===norm(orig)||norm(e.name)===norm(ex.from||"")?{...e,name,note:ex.note||"",...(exDefault(name)?{groups:e.groups.map(([n])=>[n,exDefault(name).reps])}:{})}:e);
+  D.program={...prog,days:{...(prog.days||{}),[tp0.key]:ex2},log:[...(prog.log||[]),{date:TODAY,text:`${W.title}: ${orig} changed to ${name}`}]};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}
+  if(typeof D.exswaps[orig]==="string"){const map={...D.exswaps};delete map[orig];D.exswaps=map;if(db){try{await db.doc("prefs/swaps").set({map})}catch(err){}}}
+  ex.from=undefined;delete ex.from}
 function endSession(){W=null;L.live=null;saveL();saveLive(true);clearInterval(wTimer);stopRest();try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null;renderLive()}
 async function finishSession(){
   const absEx=[];(W.abs||[]).forEach(r=>{const n=absName(r),reps=parseInt(r.reps);if(!n||!(reps>0))return;let x=absEx.find(a=>a.name===n);if(!x){x={name:n,sets:[]};absEx.push(x)}const kg=parseFloat(String(r.kg||"").replace(",","."));x.sets.push({kg:kg>0?kg:0,reps})});
@@ -3512,7 +3523,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CU_DAY){CU_DAY=null
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="11 Dec 2026 (b)";
+const APP_VERSION="13 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
