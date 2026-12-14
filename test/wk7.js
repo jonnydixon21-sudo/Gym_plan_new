@@ -20,15 +20,12 @@ ok('Last 7 days tile on Progress',await vis('#hub-progress [data-sub="progress:r
 await p.click('[data-sub="progress:recent"]');await p.waitForTimeout(300);
 ok('page opens',await vis('#view-recent')&&await vis('#wk-body .wkcard'));
 const txt=await p.$eval('#wk-body',e=>e.innerText);
-ok('session listed',txt.toLowerCase().includes(info.title.toLowerCase())&&txt.includes(info.name));
-ok('old session (9 days ago) not listed as its own card',await p.$$eval('#wk-body .wkcard h2',(hs,t)=>hs.filter(h=>h.textContent===t).length,info.title)===1);
-ok('range shown',txt.includes('Range '+info.range));
-ok('sets coloured top / in / below',await p.$$eval('#wk-body .wkex .wkset',e=>e.map(x=>x.className.split(' ')[1]).join()) ==='top,in,lo',await p.$$eval('#wk-body .wkex .wkset',e=>e.map(x=>x.className).join('|')));
-ok('RIR and ½ RIR shown',/RIR 1/.test(txt)&&/RIR ½/.test(txt));
-ok('planned sets shown',txt.includes(`3 / ${info.n} sets`));
-ok('below-range flag',/1 set below/.test(txt));
-ok('beat last time',/Beat last time/.test(txt));
-ok('week summary',/Sessions/.test(txt)&&/Sets/.test(txt)&&/67%/.test(txt),txt.slice(0,300));
+ok('no per-set weights and reps',!(await p.$('#wk-body .wkset'))&&!/RIR/.test(txt));
+ok('four tiles',await p.$$eval('#wk-body .wkstats>div',e=>e.length)===4);
+ok('week summary',/Sessions/.test(txt)&&/Sets/.test(txt)&&/67%/.test(txt)&&/Beat last time/.test(txt),txt.slice(0,300));
+const mus=await p.evaluate(n=>exInfo(n)&&exInfo(n).p,info.name);
+const row=await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus);
+ok('sets per muscle: '+mus+' has 3 (old session not counted)',row==='3',row);
 await p.screenshot({path:SH+'wk7.png',fullPage:true});
 ok('no sideways scroll',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
 // back to Progress home
@@ -36,7 +33,7 @@ await p.click('#hub-progress-head [data-hubback], [data-hubhead="progress"] [dat
 ok('back goes to Progress home',await vis('#hub-progress'));
 // Training home link
 await p.click('#tab-training');await p.waitForTimeout(200);
-ok('Training home has See your sets',await vis('#tr-wk'));
+ok('Training home has Sets this week',await vis('#tr-wk'));
 await p.click('#tr-wk');await p.waitForTimeout(300);
 ok('link opens Last 7 days',await vis('#view-recent'));
 console.log('errors:',JSON.stringify(errs));console.log('FAILS',fails);await b.close();process.exit(fails?1:0)})();
