@@ -579,6 +579,7 @@ body.restflash::after{content:"Rest over · next set";position:fixed;inset:0;z-i
 .pill.mute{background:var(--surface-2);color:var(--muted)}.wkex>small{display:block}
 .wkmus{display:grid;gap:8px}.wkm{display:grid;grid-template-columns:8.5em 1fr 2em;align-items:center;gap:10px}.wkm>b{text-align:right;font-size:1.05rem}
 .wkm>i{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.wkm>i>b{display:block;height:100%;border-radius:4px;background:var(--accent)}.wkm.zero{color:var(--muted)}
+.libdelbtn{color:var(--weak)!important;margin-left:auto}.libdel summary{cursor:pointer;font-weight:600}.libdel .libitem{margin-top:6px}
 .wkmiss{display:flex;justify-content:space-between;align-items:center;gap:8px}.wkmiss .btn{white-space:nowrap;flex:none}
 .cukey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin:8px 0 4px}.cukey span{display:inline-flex;align-items:center;gap:6px}
 .cuk{display:inline-grid;place-items:center;min-width:22px;height:20px;border-radius:6px;font-style:normal;font-size:.7rem;font-weight:700;background:var(--surface-2);color:var(--ink)}.cuk.done{background:#30a14e;color:#fff}.cuk.miss{min-width:10px;width:10px;height:10px;border-radius:50%;background:#e5484d}
@@ -3612,7 +3613,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="14 Dec 2026 (b)";
+const APP_VERSION="14 Dec 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4268,14 +4269,22 @@ function exInfo(name){const k=norm(name),o=D.exdb&&D.exdb[k];if(o)return {...mma
   for(const [re,v] of EX_RULES)if(re.test(name))return {...v,src:"guess"};return null}
 function libNames(){const s=new Map();const add=n=>{const k=norm(n);if(!s.has(k))s.set(k,n)};TEMPLATES.forEach(t=>t.ex.forEach(e=>add(e.name)));
   Object.keys(EXDB_BASE).forEach(k=>{if(!s.has(k))s.set(k,k.charAt(0).toUpperCase()+k.slice(1))});D.workouts.forEach(w=>(w.exercises||[]).forEach(e=>add(e.name)));
-  Object.values(D.exdb||{}).forEach(v=>v.name&&!v.hidden&&add(v.name));Object.entries(D.exdb||{}).forEach(([k,v])=>{if(v&&v.hidden&&!D.workouts.some(w=>(w.exercises||[]).some(e=>norm(e.name)===k))&&!TEMPLATES.some(t=>tplOf(t.title).ex.some(e=>norm(e.name)===k)))s.delete(k)});return [...s.entries()].map(([k,n])=>({k,n})).sort((a,b)=>a.n.localeCompare(b.n))}
+  Object.values(D.exdb||{}).forEach(v=>v.name&&!v.hidden&&add(v.name));Object.entries(D.exdb||{}).forEach(([k,v])=>{if(v&&v.deleted&&!inSplit(k))s.delete(k);else if(v&&v.hidden&&!v.deleted&&!D.workouts.some(w=>(w.exercises||[]).some(e=>norm(e.name)===k))&&!TEMPLATES.some(t=>tplOf(t.title).ex.some(e=>norm(e.name)===k)))s.delete(k)});return [...s.entries()].map(([k,n])=>({k,n})).sort((a,b)=>a.n.localeCompare(b.n))}
+function inSplit(k){return TEMPLATES.some(t=>{const c=tplOf(t.title);return c&&c.ex.some(e=>norm(e.name)===k)})}
+function libDeleted(){return Object.entries(D.exdb||{}).filter(([k,v])=>v&&v.deleted&&!inSplit(k)).map(([k,v])=>({k,n:v.name||k})).sort((a,b)=>a.n.localeCompare(b.n))}
+async function deleteExercise(name){const k=norm(name),prog=D.program||{},days={...(prog.days||{})},from=[];
+  TEMPLATES.forEach(t=>{const c=tplOf(t.title);if(!c||!c.ex.some(e=>norm(e.name)===k))return;days[t.key]=c.ex.filter(e=>norm(e.name)!==k);from.push(c.title)});
+  if(from.length){D.program={...prog,days,log:[...(prog.log||[]),{date:TODAY,text:`${name}: deleted, taken out of ${from.join(", ")}`}]};applyNames();if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}}
+  const i=exInfo(name)||{},{src,...info}=i,prev=(D.exdb||{})[k];D.exdb={...(D.exdb||{}),[k]:{...info,name,hidden:true,deleted:true,prev:prev&&!prev.deleted?prev:null}};await saveExdb();return from}
+async function restoreExercise(k){const m={...(D.exdb||{})},v=m[k];if(!v)return;if(v.prev)m[k]=v.prev;else delete m[k];D.exdb=m;await saveExdb()}
 let LIB_EDIT=null,LIB_Q="";
 function renderLibrary(){const el=$("lib-list");if(!el)return;const all=libNames().filter(x=>!LIB_Q||norm(x.n).includes(norm(LIB_Q)));
   const by={};all.forEach(x=>{const i=exInfo(x.n),g=i?i.p:"Not set";(by[g]=by[g]||[]).push({...x,i})});
   const order=[...MGROUPS,"Not set"].filter(g=>by[g]);
   el.innerHTML=order.map(g=>`<div class="aisle"><h3>${esc(g)} <span class="note">(${by[g].length})</span></h3>${by[g].map(x=>{const i=x.i;
     if(LIB_EDIT&&LIB_EDIT.k===x.k)return libEditor(LIB_EDIT);
-    return `<div class="libitem"><div><b>${esc(x.n)}</b><small class="note">${i?[i.s&&i.s.length?"Also: "+i.s.map(g=>g+" "+exW(i,g)).join(", "):"",i.eq,i.cat].filter(Boolean).join(" · "):"Muscles not set, so it isn't counted in volume"}${i&&i.src==="guess"?' · <span class="pill warn">Guessed</span>':""}${i&&i.src==="you"?' · <span class="pill">Edited</span>':""}</small></div><button class="x" type="button" data-libedit="${esc(x.k)}">Edit</button></div>`}).join("")}</div>`).join("")||`<div class="empty">No exercises match.</div>`}
+    return `<div class="libitem"><div><b>${esc(x.n)}</b><small class="note">${i?[i.s&&i.s.length?"Also: "+i.s.map(g=>g+" "+exW(i,g)).join(", "):"",i.eq,i.cat].filter(Boolean).join(" · "):"Muscles not set, so it isn't counted in volume"}${i&&i.src==="guess"?' · <span class="pill warn">Guessed</span>':""}${i&&i.src==="you"?' · <span class="pill">Edited</span>':""}</small></div><button class="x" type="button" data-libedit="${esc(x.k)}">Edit</button></div>`}).join("")}</div>`).join("")||`<div class="empty">No exercises match.</div>`;
+  const del=LIB_Q?[]:libDeleted();if(del.length)el.insertAdjacentHTML("beforeend",`<details class="card libdel"><summary>Deleted exercises (${del.length})</summary><p class="note">Hidden from your lists. Past sets are still in History and Progress.</p>${del.map(x=>`<div class="libitem"><b>${esc(x.n)}</b><button class="x" type="button" data-librestore="${esc(x.k)}">Restore</button></div>`).join("")}</details>`)}
 function libGrab(){const d=LIB_EDIT;if(!d)return;if($("lib-gym"))d.gymSep=$("lib-gym").value==="1";if($("lib-reps"))d.reps=$("lib-reps").value.trim().replace(/\s/g,"").replace(/[–—]/g,"-");if($("lib-sets"))d.sets=+$("lib-sets").value}
 function libEditor(d){const opt=(arr,v)=>arr.map(a=>`<option ${a===v?"selected":""}>${esc(a)}</option>`).join("");
   return `<div class="libitem edit ed"><label class="note">Name<input id="lib-name" value="${esc(d.n)}" maxlength="50" placeholder="e.g. Cable crunch">${d.isNew?"":`<span class="note">Renaming changes it everywhere: your workouts, past sessions, PBs, notes and rest times.</span>`}</label>
@@ -4287,14 +4296,18 @@ function libEditor(d){const opt=(arr,v)=>arr.map(a=>`<option ${a===v?"selected":
   ${d.isNew?`<p class="note">Used when you add it to a workout or swap it in.</p>`:(()=>{const w=repsInSplit(d.n);return `<p class="note">${w.length?`In your workouts now: ${w.map(x=>`${esc(x.w)} ${esc(setsText(x.g).replace(/x/g,"×"))}`).join(", ")}. Saving a different rep range changes it in all of them (sets stay the same).`:"Not in any of your workouts yet. Used when you add it or swap it in."}</p>`})()}
   <div class="note">Also works (counts as indirect sets)</div><div class="row">${MGROUPS.filter(g=>g!==d.p).map(g=>`<button type="button" class="chip" data-libs="${esc(g)}" aria-pressed="${d.s.includes(g)}">${esc(g)}</button>`).join("")}</div>
   ${d.s.length?`<div class="note">How much of a set each one gets</div>${d.s.map(g=>`<label class="adjrow"><span>${esc(g)}</span><select data-libw="${esc(g)}"><option value="">Default (${indDefault()})</option>${[0.25,0.5,0.75,1].map(v=>`<option value="${v}" ${d.w&&+d.w[g]===v?"selected":""}>${v}</option>`).join("")}</select><span></span></label>`).join("")}`:""}
-  <div class="row"><button class="btn primary small" type="button" id="lib-save">Save</button><button class="btn ghost small" type="button" id="lib-cancel">Cancel</button>${!d.isNew&&D.exdb&&D.exdb[d.k]?`<button class="btn ghost small" type="button" id="lib-reset">${EXDB_BASE[d.k]?"Reset to default":"Delete"}</button>`:""}</div><p class="note" id="lib-msg"></p></div>`}
+  <div class="row"><button class="btn primary small" type="button" id="lib-save">Save</button><button class="btn ghost small" type="button" id="lib-cancel">Cancel</button>${!d.isNew&&EXDB_BASE[d.k]&&D.exdb&&D.exdb[d.k]?`<button class="btn ghost small" type="button" id="lib-reset">Reset to default</button>`:""}${d.isNew?"":`<button class="btn ghost small libdelbtn" type="button" id="lib-del">Delete</button>`}</div><p class="note" id="lib-msg"></p></div>`}
 async function saveExdb(){if(db){try{await db.doc("prefs/exdb").set({map:D.exdb})}catch(e){}}renderLibrary();renderAnalytics();renderReady()}
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!t.closest("#view-library"))return;
   if(t.id==="lib-new"){LIB_EDIT={k:"__new",isNew:true,n:"",p:"Lats",s:[],eq:"Machine",cat:"Isolation",reps:"8-12",sets:3};LIB_Q="";$("lib-q").value="";renderLibrary();
     if(!$("lib-name")){$("lib-list").insertAdjacentHTML("afterbegin",libEditor(LIB_EDIT))}$("lib-name").focus();return}
   if(t.dataset.libedit){const n=libNames().find(x=>x.k===t.dataset.libedit),i=exInfo(n.n)||{p:"Lats",s:[],eq:"Machine",cat:"Isolation"};const w0=repsInSplit(n.n),o0=(D.exdb||{})[n.k]||{},r0=okReps(o0.reps)?o0.reps:w0.length?w0[0].g[0][1]:"",s0=+o0.sets||(w0.length?w0[0].g.reduce((a,g)=>a+g[0],0):2);
     LIB_EDIT={k:n.k,n:n.n,p:i.p,s:[...(i.s||[])],w:{...(i.w||{})},eq:i.eq||"Machine",cat:i.cat||"Isolation",reps:r0,sets:Math.min(6,s0),reps0:r0,gymSep:gymSep(n.n)};renderLibrary();return}
+  if(t.dataset.librestore){await restoreExercise(t.dataset.librestore);return}
   if(!LIB_EDIT)return;
+  if(t.id==="lib-del"){const w=repsInSplit(LIB_EDIT.n).map(x=>x.w);
+    if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Tap again to delete";$("lib-msg").textContent=`${w.length?`It's in ${[...new Set(w)].join(", ")}. Deleting takes it out of ${w.length>1?"those workouts":"that workout"} too. `:""}Your past sets stay in History and Progress, and you can restore it from the bottom of this list.`;return}
+    const n=LIB_EDIT.n;LIB_EDIT=null;await deleteExercise(n);try{renderStart()}catch(err){}return}
   if(t.dataset.libs){const g=t.dataset.libs;LIB_EDIT.s=LIB_EDIT.s.includes(g)?LIB_EDIT.s.filter(x=>x!==g):[...LIB_EDIT.s,g];LIB_EDIT.p=$("lib-p").value;LIB_EDIT.eq=$("lib-eq").value;LIB_EDIT.cat=$("lib-cat").value;if($("lib-name"))LIB_EDIT.n=$("lib-name").value;libGrab();const box=t.closest(".libitem");box.outerHTML=libEditor(LIB_EDIT);return}
   if(t.id==="lib-cancel"){LIB_EDIT=null;renderLibrary();return}
   if(t.id==="lib-reset"){const m={...D.exdb};delete m[LIB_EDIT.k];D.exdb=m;LIB_EDIT=null;await saveExdb();return}
