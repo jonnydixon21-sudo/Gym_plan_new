@@ -12,7 +12,7 @@ await p.evaluate(async()=>{const S=(n,kg=50,r=10)=>Array(n).fill(0).map(()=>({kg
   for(let i=0;i<10;i++)await saveCheckin(addDays(TODAY,-9+i),{weight:87.2+i*0.04});});
 await p.waitForTimeout(600);
 const g=n=>p.evaluate(n=>{const v=volumeIn(addDays(TODAY,-7),TODAY).g[n];return v?{d:v.d,i:v.i,ie:+v.ie.toFixed(2),eff:+effOf(v).toFixed(2),days:v.days.size}:null},n);
-const back=await g('Lats'),traps=await g('Upper back'),rear=await g('Side/rear delts'),bi=await g('Biceps'),tri=await g('Triceps');
+const back=await g('Lats'),traps=await g('Upper back'),rear=await g('Rear delts'),bi=await g('Biceps'),tri=await g('Triceps');
 console.log('   Lats',JSON.stringify(back),'Upper back',JSON.stringify(traps),'Rear',JSON.stringify(rear),'Biceps',JSON.stringify(bi),'Triceps',JSON.stringify(tri));
 ok('lats: pulldown direct + row 1/2',back.d===3&&back.ie===1.5,JSON.stringify(back));
 ok('upper back: row + shrug direct, pec deck 1/2',traps.d===7&&traps.ie===1,JSON.stringify(traps));
@@ -21,13 +21,13 @@ ok('rear delts: pec deck direct, row 1/2, pulldown 1/4',rear.d===2&&rear.ie===2.
 ok('biceps direct + indirect from pulling',bi.d===3&&bi.ie===3);
 await p.evaluate(()=>goTo('lifts'));await p.waitForTimeout(300);
 const rows=await p.$$eval('#vol-card .vrow',e=>e.map(x=>x.innerText.replace(/\n+/g,' | ')));console.log('   rows:',rows.slice(0,5));
-ok('priority muscles first with ★',/^★ Lats/.test(rows[0])&&/^★ Upper back/.test(rows[1])&&/^★ Side\/rear delts/.test(rows[2]));
+ok('priority muscles first with ★',/^★ Lats/.test(rows[0])&&/^★ Upper back/.test(rows[1])&&/^★ Side delts/.test(rows[2])&&/^★ Rear delts/.test(rows[3]));
 ok('frequency and trend shown',rows.every(r=>/trained directly \d+× in 8 days/.test(r)));
 ok('too little / too much summary',/Could use more/.test(await p.$eval('#vol-card',e=>e.innerText)));
 await p.locator('#vol-card').scrollIntoViewIfNeeded();await p.screenshot({path:SH+'vol2.png'});
 // change default indirect weighting
 await p.selectOption('#vol-ind','1');await p.waitForTimeout(300);const bi2=await g('Biceps');ok('default weighting changes indirect credit',bi2.ie===6,JSON.stringify(bi2));
-const rear2=await g('Side/rear delts');ok('exercise-specific weighting (pulldown 1/4) stays',rear2.ie===3+0.75,JSON.stringify(rear2));
+const rear2=await g('Rear delts');ok('exercise-specific weighting (pulldown 1/4) stays',rear2.ie===3+0.75,JSON.stringify(rear2));
 await p.selectOption('#vol-ind','0.5');await p.waitForTimeout(200);
 // targets edit
 await p.click('#mt-edit');await p.fill('[data-mtmin="Upper back"]','6');await p.fill('[data-mtmax="Upper back"]','9');await p.click('#mt-edit');await p.waitForTimeout(300);

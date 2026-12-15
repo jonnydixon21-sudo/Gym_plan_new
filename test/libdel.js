@@ -35,7 +35,7 @@ await p.click('details.libdel summary');await p.click(`[data-librestore="${ex.k}
 ok('restored to the list',await p.evaluate(k=>libNames().some(x=>x.k===k)&&!(D.exdb||{})[k],ex.k));
 ok('Deleted section gone',await p.$('details.libdel')===null);
 // a custom exercise not in the split
-await p.click('#lib-new');await p.waitForTimeout(150);await p.fill('#lib-name','Zz test raise');await p.selectOption('#lib-p','Side/rear delts');await p.click('#lib-save');await p.waitForTimeout(300);
+await p.click('#lib-new');await p.waitForTimeout(150);await p.fill('#lib-name','Zz test raise');await p.selectOption('#lib-p','Side delts');await p.click('#lib-save');await p.waitForTimeout(300);
 await p.fill('#lib-q','zz test');await p.waitForTimeout(150);await p.click('[data-libedit="zz test raise"]');await p.waitForTimeout(150);
 await p.click('#lib-del');ok('no workouts listed when not in the split',!/It's in/.test(await p.$eval('#lib-msg',e=>e.textContent)));
 await p.click('#lib-del');await p.waitForTimeout(300);

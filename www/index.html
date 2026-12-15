@@ -3627,7 +3627,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="15 Dec 2026 (a)";
+const APP_VERSION="15 Dec 2026 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4223,8 +4223,8 @@ $("rota-once").addEventListener("click",async e=>{const t=e.target.closest("butt
   if(t.id==="os-save"){const k=$("os-row").value;if(!k)return say("Nothing to skip");await saveDayDoc(d,{skip:[...new Set([...(dd.skip||[]),k])]});$("once-skip").open=false;return say("Skipped for "+nice(d))}
   if(t.dataset.once==="unskip"){const a=[...(dd.skip||[])];a.splice(+t.dataset.i,1);await saveDayDoc(d,{skip:a});return}});
 /* ================= exercise library ================= */
-const MGROUPS=["Lats","Upper back","Chest","Side/rear delts","Front delts","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Adductors","Core"];
-const MTARGET_DEF={"Lats":10,"Upper back":10,"Chest":8,"Side/rear delts":12,"Biceps":8,"Triceps":8,"Quads":10,"Hamstrings":10,"Glutes":8,"Calves":6,"Adductors":4};
+const MGROUPS=["Lats","Upper back","Chest","Side delts","Rear delts","Front delts","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Adductors","Core"];
+const MTARGET_DEF={"Lats":10,"Upper back":10,"Chest":8,"Side delts":12,"Rear delts":8,"Biceps":8,"Triceps":8,"Quads":10,"Hamstrings":10,"Glutes":8,"Calves":6,"Adductors":4};
 const EQUIP=["Machine","Cable","Free weight","Smith machine","Bodyweight","Other"];
 const EXCATS=["Vertical pull","Horizontal pull","Press","Squat","Hinge","Lunge","Isolation","Plyometric","Other"];
 const X=(p,s,eq,cat,w)=>w?{p,s,eq,cat,w}:{p,s,eq,cat};
@@ -4263,21 +4263,25 @@ const EX_RULES=[
  [/tricep|pushdown|skull|kickback/i,X("Triceps",[],"Cable","Isolation")],[/curl/i,X("Biceps",[],"Free weight","Isolation")],
  [/crunch|plank|leg raise|\babs?\b|core|sit-?up/i,X("Core",[],"Bodyweight","Isolation")],
 ];
-/* Back is split into Lats and Upper back (Upper back also replaces Traps). mmap converts any old entry:
+/* Side/rear delts is split into Side delts and Rear delts. As the main muscle: anything with rear / reverse / face pull in the name -> Rear delts,
+   everything else (lateral and side raises) -> Side delts. As a muscle an exercise also works: on pulls and rows -> Rear delts, on presses -> Side delts.
+   Back is split into Lats and Upper back (Upper back also replaces Traps). mmap converts any old entry:
    pulldowns, pull-ups, chin-ups, pullovers and low/lat rows -> Lats; other rows -> Upper back (each row also works the other one);
    shrugs, traps and any other "Back" -> Upper back. Used on the built-in list, the guess rules and your own saved exercises. */
-const OLD_M={Traps:1,Back:1};
+const OLD_M={Traps:1,Back:1,"Side/rear delts":1};
 function mmap(o,name){if(!o||!(OLD_M[o.p]||(o.s||[]).some(m=>OLD_M[m])||Object.keys(o.w||{}).some(m=>OLD_M[m])))return o;
   const n=String(name||o.name||"").toLowerCase(),vert=o.cat==="Vertical pull"||/pulldown|pull-?down|pull-?up|\bchin|pullover|straight-?arm/.test(n),
     row=!vert&&(o.cat==="Horizontal pull"||/row/.test(n)),lowRow=row&&/low|\blats?\b|single-arm|one-arm/.test(n);
-  const conv=m=>m==="Traps"?"Upper back":m==="Back"?(vert||lowRow?"Lats":"Upper back"):m;
-  const p=conv(o.p);let sx=(o.s||[]).map(conv);const w={};Object.entries(o.w||{}).forEach(([g,v])=>{const k=conv(g);w[k]=Math.max(w[k]||0,+v)});
+  const rearN=/rear|reverse|face ?pull/.test(n),pull=vert||row||/pull|\brows?\b|\bchin/.test(n),
+    conv=(m,main)=>m==="Traps"?"Upper back":m==="Back"?(vert||lowRow?"Lats":"Upper back"):m==="Side/rear delts"?((main?rearN:(rearN||pull))?"Rear delts":"Side delts"):m;
+  const p=conv(o.p,true);let sx=(o.s||[]).map(m=>conv(m));const w={};Object.entries(o.w||{}).forEach(([g,v])=>{const k=conv(g);w[k]=Math.max(w[k]||0,+v)});
   if(o.p==="Back"&&row){const other=p==="Lats"?"Upper back":"Lats";if(!sx.includes(other))sx=[other,...sx]}
   sx=[...new Set(sx)].filter(m=>m!==p);Object.keys(w).forEach(k=>{if(!sx.includes(k))delete w[k]});
   const r={...o,p,s:sx};if(Object.keys(w).length)r.w=w;else delete r.w;return r}
 Object.keys(EXDB_BASE).forEach(k=>{EXDB_BASE[k]=mmap(EXDB_BASE[k],k)});EX_RULES.forEach(r=>{r[1]=mmap(r[1],r[0].source)});
 function migrateExdb(m){let ch=false;const o={};Object.entries(m||{}).forEach(([k,v])=>{const x=mmap(v,v&&v.name||k);if(x!==v)ch=true;o[k]=x});return {map:o,ch}}
-function migrateMt(m){if(!m||!(m.Back||m.Traps))return {map:m,ch:false};const o={...m};if(o.Traps&&!o["Upper back"])o["Upper back"]=o.Traps;if(o.Back&&!o.Lats)o.Lats=o.Back;delete o.Traps;delete o.Back;return {map:o,ch:true}}
+function migrateMt(m){if(!m||!(m.Back||m.Traps||m["Side/rear delts"]))return {map:m,ch:false};const o={...m};if(o.Traps&&!o["Upper back"])o["Upper back"]=o.Traps;if(o.Back&&!o.Lats)o.Lats=o.Back;
+  if(o["Side/rear delts"]&&!o["Side delts"])o["Side delts"]=o["Side/rear delts"];delete o.Traps;delete o.Back;delete o["Side/rear delts"];return {map:o,ch:true}}
 D.exdb={};D.mtargets=null;
 function exInfo(name){const k=norm(name),o=D.exdb&&D.exdb[k];if(o)return {...mmap(o,o.name||name),src:"you"};if(EXDB_BASE[k])return {...EXDB_BASE[k],src:"base"};
   for(const [re,v] of EX_RULES)if(re.test(name))return {...v,src:"guess"};return null}
@@ -4362,8 +4366,8 @@ function sessionExercises(w){let exs=(w.exercises||[]).filter(e=>(e.sets||[]).le
 D.volset=null;
 const indDefault=()=>{const v=D.volset&&+D.volset.ind;return v>0?v:0.5};
 const exW=(i,g)=>i&&i.w&&i.w[g]!=null?+i.w[g]:indDefault();
-const MRANGE_DEF={"Lats":[10,16],"Upper back":[10,16],"Side/rear delts":[12,18],"Chest":[6,10],"Front delts":[0,8],"Biceps":[8,12],"Triceps":[6,10],"Quads":[10,16],"Hamstrings":[8,14],"Glutes":[6,12],"Calves":[6,10],"Adductors":[4,8],"Core":[0,8]};
-const PRI_DEF=["Lats","Upper back","Side/rear delts"];
+const MRANGE_DEF={"Lats":[10,16],"Upper back":[10,16],"Side delts":[12,18],"Rear delts":[6,10],"Chest":[6,10],"Front delts":[0,8],"Biceps":[8,12],"Triceps":[6,10],"Quads":[10,16],"Hamstrings":[8,14],"Glutes":[6,12],"Calves":[6,10],"Adductors":[4,8],"Core":[0,8]};
+const PRI_DEF=["Lats","Upper back","Side delts","Rear delts"];
 function mRange(g){const m=(D.mtargets||{})[g];if(m!=null&&typeof m==="object")return {min:+m.min||0,max:+m.max||0,pri:!!m.pri};
   if(typeof m==="number")return {min:m,max:Math.round(m*1.4),pri:PRI_DEF.includes(g)};const d=MRANGE_DEF[g]||[0,0];return {min:d[0],max:d[1],pri:PRI_DEF.includes(g)}}
 const mTarget=g=>{const r=mRange(g);return r.max?(r.min+r.max)/2:0};
@@ -4385,7 +4389,7 @@ function renderVolume(){const el=$("vol-card");if(!el)return;
       <span class="vtrend" title="Effective sets in each of the last four 8-day blocks">${blocks.map(x=>`<i style="height:${Math.max(2,x/mx*18)}px"></i>`).join("")}<b>${tr}</b></span></div>
       ${MT_EDIT?`<div class="vedit"><label class="note">Min <input inputmode="numeric" data-mtmin="${esc(g)}" value="${r.min}"></label><label class="note">Max <input inputmode="numeric" data-mtmax="${esc(g)}" value="${r.max}"></label><label class="chkline"><input type="checkbox" data-mtpri="${esc(g)}" ${r.pri?"checked":""}> Priority</label></div>`:""}</div>`};
   el.innerHTML=`<div class="row between"><h2>Volume by muscle</h2><button class="x" type="button" id="mt-edit">${MT_EDIT?"Done":"Edit targets"}</button></div>
-  <p class="note">Effective sets over your last 8 days (one full cycle). A direct set counts as 1. A muscle that an exercise also works gets part of a set: rows give your rear delts, traps and biceps credit, pressing gives front delts and triceps credit. ★ marks your priority muscles.</p>
+  <p class="note">Effective sets over your last 8 days (one full cycle). A direct set counts as 1. A muscle that an exercise also works gets part of a set: rows give your rear delts, upper back and biceps credit, pressing gives front delts and triceps credit. ★ marks your priority muscles.</p>
   <div class="row"><label class="note">Indirect sets count as <select id="vol-ind">${[0.25,0.33,0.5,0.75,1].map(v=>`<option value="${v}" ${Math.abs(indDefault()-v)<0.001?"selected":""}>${v===0.33?"⅓":v===0.25?"¼":v===0.5?"½":v===0.75?"¾":"1"} of a set</option>`).join("")}</select></label></div>
   <p class="note">That's the default. Any exercise can have its own weighting for each muscle in Training, Exercises.</p>
   ${low.length||high.length?`<div class="vsum">${low.length?`<p><b>Could use more:</b> ${low.map(esc).join(", ")}</p>`:""}${high.length?`<p><b>Possibly too much:</b> ${high.map(esc).join(", ")}</p>`:""}</div>`:`<p class="note">Everything's inside its target range.</p>`}
@@ -4529,7 +4533,7 @@ function fatigue(){const why=[];let sc=0;
   const lv=sc<=1?["Fresh","good","Train as planned."]:sc<=3?["Moderate","warn","Train as planned, but stop most sets with 1–2 reps in reserve."]:["High","bad","Consider a lighter session: same exercises, about a third fewer sets, or move it to your next training day."];
   return {sc,why,lv}}
 /* ================= body map: recovery per muscle, green (rested) to red (just trained) ================= */
-const MREC={Lats:3,"Upper back":2.5,Chest:3,Quads:3.5,Hamstrings:3.5,Glutes:3,Adductors:2.5,"Side/rear delts":2,"Front delts":2,Biceps:2,Triceps:2,Calves:2,Core:1.5};
+const MREC={Lats:3,"Upper back":2.5,Chest:3,Quads:3.5,Hamstrings:3.5,Glutes:3,Adductors:2.5,"Side delts":2,"Rear delts":2,"Front delts":2,Biceps:2,Triceps:2,Calves:2,Core:1.5};
 /* Each set loads its main muscle fully and the muscles it also works by half, fading out over that muscle's recovery time */
 function muscleFatigue(){const load={},last={};MGROUPS.forEach(g=>load[g]=0);
   const add=(g,n,ds,date)=>{if(load[g]==null)return;const R=MREC[g]||2.5,w=Math.max(0,1-(ds+0.5)/R);load[g]+=n*w;if(!last[g]||date>last[g])last[g]=date};
@@ -4539,11 +4543,11 @@ function muscleFatigue(){const load={},last={};MGROUPS.forEach(g=>load[g]=0);
 function fatColor(f){const st=[[0,[63,191,106]],[0.35,[214,212,74]],[0.65,[242,160,67]],[1,[229,72,77]]];let i=0;while(i<st.length-2&&f>st[i+1][0])i++;
   const [a,ca]=st[i],[b,cb]=st[i+1],t=Math.max(0,Math.min(1,(f-a)/(b-a)));return `rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(",")})`}
 function bodySVG(mf){const C=g=>mf[g]?fatColor(mf[g].f):"var(--surface-2)";
-  const F=[["Front delts","M70 72 Q56 72 52 90 Q56 100 64 102 Q70 88 78 80Z"],["Side/rear delts","M52 90 Q46 100 48 112 Q54 108 58 100Z"],["Chest","M99 78 L99 122 Q84 130 70 120 Q63 104 70 86 Q82 78 99 78Z"],
+  const F=[["Front delts","M70 72 Q56 72 52 90 Q56 100 64 102 Q70 88 78 80Z"],["Side delts","M52 90 Q46 100 48 112 Q54 108 58 100Z"],["Chest","M99 78 L99 122 Q84 130 70 120 Q63 104 70 86 Q82 78 99 78Z"],
     ["Biceps","M50 112 Q44 132 46 156 Q54 160 60 150 Q62 128 58 104Z"],[null,"M46 160 Q36 190 34 226 Q40 230 44 226 Q54 196 58 162Z"],["Core","M99 128 L99 200 Q88 202 84 192 L84 132 Q90 128 99 128Z"],
     ["Core","M82 132 L82 190 Q74 180 72 160 Q72 140 76 128Z"],["Quads","M74 212 Q66 250 72 300 Q80 312 90 304 Q96 268 94 226 Q86 214 74 212Z"],["Adductors","M95 222 Q98 240 97 268 Q93 268 92 250 Q91 232 95 222Z"],
     [null,"M74 318 Q68 350 76 392 Q84 396 88 390 Q90 352 86 318Z"]];
-  const B=[["Upper back","M99 60 L99 128 Q90 110 76 92 Q74 80 80 74 Q90 68 99 60Z"],["Side/rear delts","M76 74 Q58 72 52 88 Q54 100 64 102 Q72 92 76 86Z"],["Lats","M76 96 Q90 114 99 134 L99 186 Q88 182 80 166 Q72 140 70 108Z"],
+  const B=[["Upper back","M99 60 L99 128 Q90 110 76 92 Q74 80 80 74 Q90 68 99 60Z"],["Rear delts","M76 74 Q58 72 52 88 Q54 100 64 102 Q72 92 76 86Z"],["Lats","M76 96 Q90 114 99 134 L99 186 Q88 182 80 166 Q72 140 70 108Z"],
     ["Triceps","M52 100 Q44 124 46 152 Q54 158 60 150 Q64 126 62 104Z"],[null,"M46 156 Q36 190 34 226 Q40 230 44 226 Q54 196 58 160Z"],["Glutes","M99 192 L99 238 Q84 244 74 232 Q70 210 80 196 Q90 190 99 192Z"],
     ["Hamstrings","M74 240 Q68 272 74 306 Q82 314 90 306 Q96 276 96 244 Q86 248 74 240Z"],["Calves","M74 318 Q66 344 74 370 Q82 378 88 370 Q92 344 86 318Z"],[null,"M76 372 Q74 388 78 396 Q86 398 88 390 Q88 380 86 372Z"]];
   const both=x=>x+`<g transform="translate(200,0) scale(-1,1)">${x}</g>`;
@@ -5316,7 +5320,7 @@ function starterPlan(kcal,protein,fat){const P=planDoc(),meals={},sched={},del=n
   fitPlanAll();return planDoc()}
 
 /* ---------- sets per muscle across the split (Training → Gym) ---------- */
-const GEN_OF={"Lats":"Back","Upper back":"Back","Chest":"Chest","Side/rear delts":"Shoulders","Front delts":"Shoulders","Biceps":"Biceps","Triceps":"Triceps","Quads":"Quads","Hamstrings":"Hamstrings","Glutes":"Glutes","Calves":"Calves","Adductors":"Adductors","Core":"Core"};
+const GEN_OF={"Lats":"Back","Upper back":"Back","Chest":"Chest","Side delts":"Shoulders","Rear delts":"Shoulders","Front delts":"Shoulders","Biceps":"Biceps","Triceps":"Triceps","Quads":"Quads","Hamstrings":"Hamstrings","Glutes":"Glutes","Calves":"Calves","Adductors":"Adductors","Core":"Core"};
 const GEN_ORDER=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Adductors","Core"];
 var SV_MODE=null;
 function svTally(titles){const m={},unk=new Set();const add=(g,title,d,i)=>{const x=m[g]=m[g]||{d:0,i:0,by:{}};x.d+=d;x.i+=i;const b=x.by[title]=x.by[title]||{d:0,i:0};b.d+=d;b.i+=i};
