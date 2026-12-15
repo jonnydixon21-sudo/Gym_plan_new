@@ -9,6 +9,8 @@ await p.evaluate(()=>goTo('training','gym'));await p.waitForTimeout(200);await p
 const calls=await p.evaluate(async()=>{window.__wl=0;if(navigator.wakeLock){const o=navigator.wakeLock.request.bind(navigator.wakeLock);navigator.wakeLock.request=async t=>{window.__wl++;return {release(){},addEventListener(){}}}}startRest(1);await new Promise(r=>setTimeout(r,1500));return {wl:window.__wl,flash:document.body.classList.contains('restflash'),go:document.getElementById('rest-t').textContent}});
 ok('keeps screen on and flashes at the end',calls.wl>=1&&calls.flash&&calls.go==='Go',JSON.stringify(calls));
 await p.screenshot({path:SH+'restflash.png'});
+ok('green flash clears itself in about a second',await p.evaluate(async()=>{await new Promise(r=>setTimeout(r,1300));return !document.body.classList.contains('restflash')}));
+ok('a tap clears it straight away',await p.evaluate(async()=>{startRest(1);await new Promise(r=>setTimeout(r,1250));const on=document.body.classList.contains('restflash');document.getElementById('rest-t').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return on&&!document.body.classList.contains('restflash')}));
 await p.evaluate(()=>goTo('settings'));ok('setting present',await p.evaluate(()=>document.getElementById('ka-on').checked));
 const sent=[];await p.route('https://ntfy.sh/**',r=>{sent.push({url:r.request().url(),body:r.request().postData()});r.fulfill({status:200,body:'{}'})});
 const topic=await p.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);return document.querySelector('.ntopic').textContent});ok('topic shown',/^gymrest-[a-z0-9]{6,}$/.test(topic),topic);

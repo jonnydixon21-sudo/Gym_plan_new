@@ -12,11 +12,11 @@ await p.check('.gotrain + input[type=checkbox]');await p.waitForTimeout(300);con
 await p.click('[data-gotrain]');await p.waitForTimeout(400);
 console.log('tab:',await p.evaluate(()=>L.tab),'| preview:',await p.$eval('.pv-t',e=>e.textContent));
 await p.click('#pv-start');await p.waitForTimeout(300);
-await p.fill('textarea.wnote','Warm up shoulders first');
+await p.fill('#w-live textarea.wnote','Warm up shoulders first');
 await p.fill('.wex[data-ex="0"] input.wnote','increase weight by 0.5kg');await p.waitForTimeout(900);
 await p.screenshot({path:SH+'wnotes.png'});
 await p.click('#w-cancel');await p.click('#w-cancel');await p.waitForTimeout(300);
 await p.reload();await p.waitForTimeout(900);await p.evaluate(()=>goTo('gym'));
 await p.click('.tw button[data-tpl]');await p.waitForTimeout(200);console.log('preview notes:',await p.$$eval('.pvnote',e=>e.map(x=>x.textContent)));
-await p.click('#pv-start');await p.waitForTimeout(300);console.log('live notes:',await p.$eval('textarea.wnote',e=>e.value),'|',await p.$eval('.wex[data-ex="0"] input.wnote',e=>e.value));
+await p.click('#pv-start');await p.waitForTimeout(300);console.log('live notes:',await p.$eval('#w-live textarea.wnote',e=>e.value),'|',await p.$eval('.wex[data-ex="0"] input.wnote',e=>e.value));
 console.log('errors:',errs);await b.close()})();

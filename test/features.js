@@ -14,7 +14,7 @@ console.log('stats:',await p.$$eval('#prog-stats .stat',e=>e.map(x=>x.textConten
 // workout for PB
 await p.evaluate(async()=>{await db.doc("workouts/t1").set({date:addDays(TODAY,-3),title:"Legs A",exercises:[{name:"Hack squat",sets:[{kg:100,reps:6}]}]});await db.doc("workouts/t2").set({date:addDays(TODAY,-1),title:"Legs A",exercises:[{name:"Hack squat",sets:[{kg:90,reps:8}]}]})});
 await p.evaluate(()=>goTo('gym'));await p.waitForTimeout(300);
-console.log('lift row:',await p.$eval('#ex-list .ex small',e=>e.textContent));
+await p.evaluate(()=>goTo('progress','lifts'));await p.waitForTimeout(300);console.log('lift row:',await p.$eval('details.lift summary small',e=>e.textContent));
 await p.evaluate(()=>goTo('body'));
 // text size + theme
 await p.evaluate(()=>show('today'));await p.click('#hero-cog');await p.click('[data-z="1.25"]');console.log('zoom:',await p.evaluate(()=>document.documentElement.style.zoom));
