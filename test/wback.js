@@ -22,12 +22,18 @@ await p.screenshot({path:SH+'wback-rest.png'});
 await p.click('#rest-back');await p.waitForTimeout(300);ok('rest button returns',await vis('#w-live .whead'));
 await p.click('#rest-x');await p.waitForTimeout(200);
 // abs with weight
+const addAbs=async(n,sets,other)=>{if(!(await p.$('#w-abs')))await p.click('#w-abs-tog');await p.waitForTimeout(150);
+  if(other){await p.selectOption('#w-abs-pick','__other');await p.waitForTimeout(80);await p.fill('#w-abs-other',n)}else await p.selectOption('#w-abs-pick',n);
+  await p.click('#w-abs-add');await p.waitForTimeout(250);const i=await p.evaluate(()=>W.exercises.length-1);
+  for(let s=0;s<sets.length;s++){const [kg,r]=sets[s];if(kg!=null)await p.fill(`[data-f="kg"][data-ex="${i}"][data-s="${s}"]`,String(kg));await p.fill(`[data-f="reps"][data-ex="${i}"][data-s="${s}"]`,String(r));await p.click(`[data-ok="${i}:${s}"]`);await p.waitForTimeout(150);await p.evaluate(()=>stopRest&&stopRest())}
+  return i};
 await p.click('#w-abs-tog');await p.waitForTimeout(150);
 ok('abs above session notes',await p.evaluate(()=>!!(document.getElementById('w-abs').compareDocumentPosition(document.getElementById('w-notes'))&Node.DOCUMENT_POSITION_FOLLOWING)));
-ok('abs row has kg and reps',await vis('[data-absk="0"]')&&await vis('[data-absr="0"]'));
-await p.selectOption('select[data-absn="0"]','Cable crunch');await p.fill('[data-absk="0"]','27.5');await p.fill('[data-absr="0"]','12');
-await p.click('#w-abs-add');await p.waitForTimeout(100);ok('new line copies weight',await p.$eval('[data-absk="1"]',e=>e.value)==='27.5');await p.fill('[data-absr="1"]','10');
-await p.evaluate(()=>document.getElementById('w-abs').scrollIntoView({block:'center'}));await p.screenshot({path:SH+'abs-kg.png'});
+const ai=await addAbs('Cable crunch',[[27.5,12]]);
+ok('abs exercise has kg and reps',await vis(`[data-f="kg"][data-ex="${ai}"][data-s="1"]`)&&await vis(`[data-f="reps"][data-ex="${ai}"][data-s="1"]`));
+ok('next set carries the weight',await p.evaluate(i=>{const s=W.exercises[i].sets[1];return s.kg==='27.5'||document.querySelector(`[data-f="kg"][data-ex="${i}"][data-s="1"]`).placeholder==='27.5'},ai));
+await p.fill(`[data-f="kg"][data-ex="${ai}"][data-s="1"]`,'27.5');await p.fill(`[data-f="reps"][data-ex="${ai}"][data-s="1"]`,'10');await p.click(`[data-ok="${ai}:1"]`);await p.waitForTimeout(150);await p.evaluate(()=>stopRest());
+await p.locator(`.wex[data-ex="${ai}"]`).scrollIntoViewIfNeeded();await p.screenshot({path:SH+'abs-kg.png'});
 await p.click('[data-finish]');await p.waitForTimeout(700);
 ok('abs weight saved',await p.evaluate(()=>{const w=D.workouts.find(w=>w.date===TODAY&&w.source==='app');const e=w&&w.exercises.find(e=>e.name==='Cable crunch');return !!e&&e.sets[0].kg===27.5&&e.sets[0].reps===12&&e.sets[1].kg===27.5}));
 ok('summary shows the weight',/Cable crunch[\s\S]*27\.5kg/.test(await p.$eval('#w-done',e=>e.innerText)));

@@ -630,7 +630,7 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
 .acbox{position:absolute;z-index:60;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid}
 .acbox button{font:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 12px;color:var(--ink)}.acbox button:last-child{border-bottom:0}.acbox button b{color:var(--accent-ink)}.acbox button:active{background:var(--surface-2)}.dsum{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.dsum textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;resize:vertical}
 .lastsum{background:var(--accent-soft);border-radius:12px;padding:10px 12px;display:grid;gap:4px}.lastsum p{margin:0;white-space:pre-wrap}.dx{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}.dxg{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.9rem}
-.absc{display:grid;gap:10px}.absrow [data-abso]{grid-column:1/-1;grid-row:2}.absrow{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px auto;gap:8px;align-items:center}.absrow select,.absrow input{font:inherit;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}.absrow input[data-abso]{grid-column:1/-1;order:2}
+.absc{display:grid;gap:10px}#w-abs .row{flex-wrap:wrap;gap:8px}#w-abs select,#w-abs input{flex:1 1 0;min-width:0;font:inherit;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}#w-abs input{flex-basis:100%;order:3}.absrow [data-abso]{grid-column:1/-1;grid-row:2}.absok{height:42px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2);font:inherit;font-size:1.1rem;font-weight:700;color:var(--muted);padding:0}.absok:active{background:var(--good);color:#fff}.absrow .absx{padding:0;min-width:0;text-align:center}.absrow{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 44px 30px;gap:6px;align-items:center}.absrow select,.absrow input{font:inherit;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}.absrow input[data-abso]{grid-column:1/-1;order:2}
 .wfin{display:grid;gap:6px;margin:6px 0 18px}.wfin .btn{width:100%;padding:14px;font-size:1rem}
 .prs{margin:0;padding-left:18px;display:grid;gap:3px}
 @media (max-width:700px), (hover:none) and (pointer:coarse){
@@ -2845,6 +2845,8 @@ async function tplsClick(e){if(W)return;const inEd=!!e.target.closest("#sp-edit"
   PREVIEW=b.dataset.tpl;renderStart();$("w-start").scrollIntoView({behavior:"smooth",block:"start"})}
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function renderLive(){try{updWBack()}catch(e){}
+  if(W&&W.abs){W.abs.forEach(r=>{const n=absName(r),reps=parseInt(r.reps);if(!n)return;let ex=W.exercises.find(x=>x.abs&&norm(x.name)===norm(n));if(!ex){ex={name:n,note:"",groups:[[1,"10-15"]],sets:[],abs:true};W.exercises.push(ex)}
+    const kg=parseFloat(String(r.kg||"").replace(",","."));ex.sets.push({kg:kg>0?String(kg):(reps>0?"0":""),reps:reps>0?String(reps):"",target:"10-15",done:reps>0})});delete W.abs;try{saveLive()}catch(e){}}
   renderStart();if(!W){$("w-live").innerHTML="";return}
   const done=W.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=W.exercises.reduce((a,e)=>a+e.sets.length,0);
   const opts=knownExercises().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
@@ -2945,21 +2947,23 @@ $("w-live").addEventListener("click",async e=>{
     document.querySelector(`.wex[data-ex="${W.exercises.length-1}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(t.id==="w-cancel"){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again to discard";return}endSession();return}
   if(t.id==="w-finish"||t.dataset.finish){finishSession();return}
-  if(t.id==="w-abs-tog"){W.abs=[{name:(L.lastAbs||ABS_EX[0]),reps:""}];saveLive();renderLive();document.getElementById("w-abs")?.scrollIntoView({block:"center"});return}
-  if(t.id==="w-abs-add"){const l=W.abs[W.abs.length-1];W.abs.push({name:l?l.name:ABS_EX[0],other:l?l.other:"",kg:l?l.kg||"":"",reps:""});saveLive();renderLive();return}
-  if(t.dataset.absrm!=null){W.abs.splice(+t.dataset.absrm,1);if(!W.abs.length)delete W.abs;saveLive();renderLive();return}
+  if(t.id==="w-abs-tog"){ABS_OPEN=true;renderLive();document.getElementById("w-abs")?.scrollIntoView({block:"center"});return}
+  if(t.id==="w-abs-x"){ABS_OPEN=false;renderLive();return}
+  if(t.id==="w-abs-add"){const sel=$("w-abs-pick"),oth=$("w-abs-other");let n=sel.value==="__other"?(oth.value||"").trim():sel.value;if(!n){oth.hidden=false;oth.focus();return}
+    absAdd(n);return}
 });
-$("w-live").addEventListener("change",e=>{const t=e.target;if(!W||!W.abs)return;
-  if(t.dataset.absn!=null){const r=W.abs[+t.dataset.absn];r.name=t.value;if(t.value!=="__other"){r.other="";L.lastAbs=t.value;saveL()}saveLive();renderLive()}});
-$("w-live").addEventListener("input",e=>{const t=e.target;if(!W||!W.abs)return;
-  if(t.dataset.absr!=null){W.abs[+t.dataset.absr].reps=t.value;saveLive()}
-  if(t.dataset.absk!=null){W.abs[+t.dataset.absk].kg=t.value;saveLive()}
-  if(t.dataset.abso!=null){W.abs[+t.dataset.abso].other=t.value;saveLive()}});
-/* "Done abs?": pick ab exercises and reps at the end of any workout. Each row is one set. */
+/* "Done abs?": pick an ab exercise at the end of any workout; it's added like any other exercise. */
 var ABS_EX=["Hanging leg raise","Hanging knee raise","Cable crunch","Leg raise on bench","Decline sit-up","Ab wheel rollout","Machine crunch","Captain's chair knee raise","Toes to bar","Crunch","Bicycle crunch","Russian twist","Dead bug","Pallof press","Cable woodchopper","Dragon flag","Mountain climbers","Plank (seconds)","Side plank (seconds)"];
 function absName(r){return r.name==="__other"?(r.other||"").trim():r.name}
-function absHTML(){if(!W.abs)return `<div class="card absc"><button class="btn" type="button" id="w-abs-tog">Done abs?</button></div>`;
-  return `<div class="card absc" id="w-abs"><h3>Abs</h3><p class="note">One line per set: weight (leave blank for bodyweight) and reps. Add as many as you like.</p>${W.abs.map((r,i)=>`<div class="absrow"><select data-absn="${i}" aria-label="Ab exercise ${i+1}">${ABS_EX.map(n=>`<option ${r.name===n?"selected":""}>${esc(n)}</option>`).join("")}${r.name!=="__other"&&!ABS_EX.includes(r.name)?`<option selected>${esc(r.name)}</option>`:""}<option value="__other" ${r.name==="__other"?"selected":""}>Other (type it)</option></select>${r.name==="__other"?`<input type="text" data-abso="${i}" value="${esc(r.other||"")}" maxlength="40" placeholder="Exercise name" aria-label="Exercise name">`:""}<input type="number" inputmode="decimal" min="0" step="0.5" data-absk="${i}" value="${esc(r.kg||"")}" placeholder="kg" aria-label="Weight in kg for set ${i+1} (leave blank for bodyweight)"><input type="number" inputmode="numeric" min="0" data-absr="${i}" value="${esc(r.reps)}" placeholder="${/seconds/.test(r.name)?"Secs":"Reps"}" aria-label="${/seconds/.test(r.name)?"Seconds":"Reps"} for set ${i+1}"><button class="x" type="button" data-absrm="${i}" aria-label="Remove this line">Remove</button></div>`).join("")}<div class="row"><button class="btn small" type="button" id="w-abs-add">+ Add another</button></div></div>`}
+var ABS_OPEN=false;
+$("w-live").addEventListener("change",e=>{if(e.target.id==="w-abs-pick"){const o=$("w-abs-other");if(o){o.hidden=e.target.value!=="__other";if(!o.hidden)o.focus()}}});
+/* add an ab exercise to the workout like any other exercise: its own card with sets, kg, reps, RIR and tick */
+function absAdd(n){const dft=exDefault(n),ex=mkEx(n,dft?null:[[3,"10-15"]]);ex.abs=true;W.exercises.push(ex);try{autoFill(ex)}catch(e){}
+  L.lastAbs=n;saveL();ABS_OPEN=false;saveLive();renderLive();
+  const i=W.exercises.length-1;setTimeout(()=>document.querySelector(`.wex[data-ex="${i}"]`)?.scrollIntoView({behavior:"smooth",block:"start"}),50)}
+function absOpts(){const core=libNames().map(x=>x.n).filter(n=>{const i=exInfo(n);return i&&i.p==="Core"});return [...new Set([...(L.lastAbs?[L.lastAbs]:[]),...core,...ABS_EX])]}
+function absHTML(){if(!ABS_OPEN)return `<div class="card absc"><button class="btn" type="button" id="w-abs-tog">Done abs?</button></div>`;
+  return `<div class="card absc" id="w-abs"><div class="row between"><h3>Abs</h3><button class="x" type="button" id="w-abs-x">Cancel</button></div><p class="note">Pick an ab exercise and it's added to your workout above, with sets to fill in like any other exercise.</p><div class="row"><select id="w-abs-pick" aria-label="Ab exercise">${absOpts().map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__other">Other (type it)</option></select><input type="text" id="w-abs-other" maxlength="40" placeholder="Exercise name" aria-label="Exercise name" hidden><button class="btn small" type="button" id="w-abs-add">Add</button></div></div>`}
 function saveLive(now){
   try{L.live=W;saveL()}catch(e){}
   clearTimeout(saveT);const go=()=>{if(!db)return;(W?db.doc("live/session").set({session:JSON.stringify(W)}):db.doc("live/session").delete()).catch(()=>{})};
@@ -3627,7 +3631,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="18 Dec 2026 (b)";
+const APP_VERSION="18 Dec 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));

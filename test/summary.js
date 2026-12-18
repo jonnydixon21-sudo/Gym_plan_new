@@ -15,15 +15,17 @@ ok('Done abs? button at bottom',await p.evaluate(()=>{const a=document.getElemen
 await p.fill('[data-f="kg"][data-ex="0"][data-s="0"]','60');await p.fill('[data-f="reps"][data-ex="0"][data-s="0"]','8');await p.click('[data-ok="0:0"]');await p.waitForTimeout(150);
 await p.fill('[data-f="kg"][data-ex="1"][data-s="0"]','25');await p.fill('[data-f="reps"][data-ex="1"][data-s="0"]','10');await p.click('[data-ok="1:0"]');await p.waitForTimeout(150);
 await p.evaluate(()=>stopRest&&stopRest());
+const addAbs=async(n,sets,other)=>{if(!(await p.$('#w-abs')))await p.click('#w-abs-tog');await p.waitForTimeout(150);
+  if(other){await p.selectOption('#w-abs-pick','__other');await p.waitForTimeout(80);await p.fill('#w-abs-other',n)}else await p.selectOption('#w-abs-pick',n);
+  await p.click('#w-abs-add');await p.waitForTimeout(250);const i=await p.evaluate(()=>W.exercises.length-1);
+  for(let s=0;s<sets.length;s++){const [kg,r]=sets[s];if(kg!=null)await p.fill(`[data-f="kg"][data-ex="${i}"][data-s="${s}"]`,String(kg));await p.fill(`[data-f="reps"][data-ex="${i}"][data-s="${s}"]`,String(r));await p.click(`[data-ok="${i}:${s}"]`);await p.waitForTimeout(150);await p.evaluate(()=>stopRest&&stopRest())}
+  return i};
 await p.click('#w-abs-tog');await p.waitForTimeout(150);
-const opts=await p.$$eval('select[data-absn="0"] option',e=>e.map(x=>x.textContent));
+const opts=await p.$$eval('#w-abs-pick option',e=>e.map(x=>x.textContent));
 ok('ab options',['Hanging leg raise','Cable crunch','Leg raise on bench'].every(n=>opts.includes(n))&&opts.includes('Other (type it)'),opts.length);
-await p.selectOption('select[data-absn="0"]','Cable crunch');await p.waitForTimeout(100);await p.fill('[data-absr="0"]','15');
-await p.click('#w-abs-add');await p.waitForTimeout(100);await p.selectOption('select[data-absn="1"]','Hanging leg raise');await p.fill('[data-absr="1"]','12');
-await p.click('#w-abs-add');await p.waitForTimeout(100);await p.selectOption('select[data-absn="2"]','__other');await p.waitForTimeout(100);await p.fill('[data-abso="2"]','Weighted crunch');await p.fill('[data-absr="2"]','10');
-await p.click('#w-abs-add');await p.waitForTimeout(100);await p.click('[data-absrm="3"]');await p.waitForTimeout(100);
-ok('rows kept after re-render',await p.evaluate(()=>W.abs.length===3&&W.abs[0].reps==='15'&&W.abs[2].other==='Weighted crunch'),await p.evaluate(()=>JSON.stringify(W.abs)));
-await p.evaluate(()=>document.getElementById('w-abs').scrollIntoView({block:'center'}));await p.screenshot({path:SH+'abs.png'});
+await addAbs('Cable crunch',[[null,15]]);await addAbs('Hanging leg raise',[[null,12]]);await addAbs('Weighted crunch',[[10,10]],true);
+ok('abs added as exercises',await p.evaluate(()=>['Cable crunch','Hanging leg raise','Weighted crunch'].every(n=>W.exercises.some(e=>e.name===n&&e.abs&&e.sets[0].done))));
+await p.evaluate(()=>document.getElementById('w-abs-tog').scrollIntoView({block:'center'}));await p.screenshot({path:SH+'abs.png'});
 await p.click('[data-finish]');await p.waitForTimeout(700);
 const sum=await p.evaluate(()=>document.getElementById('w-done').innerText);
 ok('summary shown',/done/.test(sum)&&await p.evaluate(()=>!document.getElementById('w-done').hidden),sum.slice(0,80));
