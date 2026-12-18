@@ -2758,7 +2758,7 @@ function renderSplit(){try{renderSplitVol()}catch(e){console.warn(e)}const el=$(
   <div class="row"><select id="sp-add" aria-label="Session to add">${TEMPLATES.map(t=>`<option value="${esc(t.key)}">${esc(t.title)}</option>`).join("")}</select><button class="btn" id="sp-addbtn">+ Add to split</button></div>
   <div class="row"><button class="btn ghost small" id="sp-reset">Reset to original order</button><span class="note" id="sp-msg"></span></div></div>`}
 async function saveSplit(sp){const prog=D.program||{};D.program={...prog,split:sp};applyNames();renderStart();try{renderDayAll();renderDay()}catch(e){}if(db){try{await db.doc("prefs/program").set(D.program)}catch(err){}}}
-function renderStart(){renderSplit();{const vl=$("view-library");if(vl)vl.hidden=!!W}if($("ready-card")){$("ready-card").hidden=!!W;if(!W)renderReady()}
+function renderStart(){renderSplit();if($("ready-card")){$("ready-card").hidden=!!W;if(!W)renderReady()}
   const nx=nextPlanned();
   {const lg=D.workouts.find(w=>w.date===TODAY);$("w-next").textContent=PREVIEW?"":lg?`Done today: ${lg.title} · next: ${nx}`:dayType(TODAY)==="T"?`Today: ${nx}`:`Rest day today · next: ${nx}`}
   if(PREVIEW)$("w-start").open=true;
@@ -3627,7 +3627,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="15 Dec 2026 (b)";
+const APP_VERSION="18 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4909,7 +4909,7 @@ function applyFolds(){const card=(pane,sel)=>{const el=$(pane);if(!el)return nul
   foldWrap(card("view-coach","#review"),"review","Weekly review");
   foldWrap(card("view-run","#run-next"),"runnext","Next runs");foldWrap(card("view-run","#run-list"),"runhist","Run history");
   {const lf=foldWrap(card("view-library","#lib-list"),"library","Exercises"),vl=$("view-library"),g=$("view-gym");
-    if(vl&&g){vl.classList.remove("view");vl.hidden=false;g.insertBefore(vl,$("w-live"))}}
+    if(vl&&g){vl.classList.remove("view");vl.hidden=false;g.insertBefore(vl,$("w-live").nextSibling)}}
   foldWrap($("rota-card"),"rotacard","Day details",true,true);foldWrap($("days-ed"),"dayplans","Plan your days",true);
   const st=$("view-settings");if(st)[...st.children].filter(c=>c.classList.contains("card")&&c.tagName==="DIV").forEach((c,i)=>{const h=c.querySelector("h2"),t=h?h.textContent:"Settings";foldWrap(c,"set-"+t.toLowerCase().replace(/[^a-z]+/g,"-"),t)});
   document.querySelectorAll("details.card.fold:not([data-fold])").forEach((d,i)=>{d.dataset.fold=d.id||("f"+i)});
