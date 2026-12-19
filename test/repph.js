@@ -9,7 +9,7 @@ await p.evaluate(()=>goTo('training','gym'));await p.waitForTimeout(300);
 await p.click('#w-tpls [data-tpl]:not([data-tpl=""])');await p.waitForTimeout(300);await p.click('#pv-start');await p.waitForTimeout(500);
 const ph=si=>p.$eval(`#w-live [data-f="reps"][data-ex="0"][data-s="${si}"]`,e=>e.placeholder);
 const set=async(fn)=>{await p.evaluate(fn);await p.waitForTimeout(150)};
-const hi=await p.evaluate(()=>rr(W.exercises[0].sets[0].target).hi);
+const hi=await p.evaluate(()=>{const e=W.exercises[0];e.sets.forEach(s=>s.target="8-12");return 12});
 // first time: set 1 done at 40 x 9, set 2 at the same weight
 await set(()=>{const e=W.exercises[0];e.sets.forEach(s=>{s.kg="";s.reps="";s.done=false;delete s.sug;delete s.auto});Object.assign(e.sets[0],{kg:"40",reps:"9",done:true});e.sets[1].kg="40";renderLive()});
 ok('set 2 shows 9, not the top of the range ('+hi+')',await ph(1)==='9',await ph(1));

@@ -670,6 +670,8 @@ body.sdopen{overflow:hidden}.sdpage{display:grid;gap:12px;align-content:start;ma
 @media (max-width:700px), (hover:none) and (pointer:coarse){
   .tabs{padding-bottom:calc(env(safe-area-inset-bottom,0px) / var(--uz,1))}
   .restbar{bottom:calc(52px / var(--uz,1) + env(safe-area-inset-bottom,0px) / var(--uz,1))}
+/* while the rest timer shows, leave room under the page so nothing is stuck behind it */
+body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:420px){.day b{font-size:.82rem}.day span{font-size:.58rem}.tab{padding:11px 9px}.stat .v{font-size:1.4rem}}
 
@@ -2974,7 +2976,7 @@ async function lockScreen(){try{if(navigator.wakeLock&&W)wakeLock=await navigato
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&W)lockScreen()});
 /* A workout in progress and you're somewhere else in the app: a bar (or a button in the rest timer) takes you back to it */
 function wAway(){if(!W)return false;const t=document.body.dataset.tab;return !(t==="training"&&L.sub&&L.sub.training==="gym")}
-function updWBack(){const wb=$("wback"),rb=$("rest-back");if(!wb||!rb)return;const away=wAway(),rest=!$("rest").hidden;wb.hidden=!away||rest;rb.hidden=!away;
+function updWBack(){const wb=$("wback"),rb=$("rest-back");if(!wb||!rb)return;const away=wAway(),rest=!$("rest").hidden;wb.hidden=!away||rest;rb.hidden=!away;try{restPad()}catch(e){}
   if(away){const done=W.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=W.exercises.reduce((a,e)=>a+e.sets.length,0);$("wback-t").textContent=W.title||"Workout";$("wback-s").textContent=`In progress · ${done}/${tot} sets`}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#wback-go,#rest-back");if(!t||!W)return;show("training","gym");
   setTimeout(()=>{const x=document.querySelector("#w-live .whead")||$("w-live");if(x)window.scrollTo({top:Math.max(0,x.getBoundingClientRect().top+window.scrollY-8)})},30)});
@@ -3063,10 +3065,11 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(t.id==="ntfy-copy"){try{await navigator.clipboard.writeText(ntfyTopic());flash("ntfy-msg","Topic copied")}catch(err){flash("ntfy-msg","Press and hold the topic to copy it")}return}
   if(!L.ntfyOn){flash("ntfy-msg","Tick the box above first");return}ntfySend(0,"Test from your gym app: rest alerts are working",true);flash("ntfy-msg","Sent. It should arrive in a few seconds.")});
 function startRest(sec){keepAwake();try{const ex=W&&W.exercises.find(x=>x.sets.some(st=>!st.done));ntfySend(sec,ex?"Next: "+ex.name:"Time for your next set")}catch(e){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
-  restLen=sec;restEnd=Date.now()+sec*1000;$("rest").hidden=false;try{updWBack()}catch(e){}$("rest").classList.remove("end");clearInterval(restI);restI=setInterval(tickRest,250);tickRest()}
+  restLen=sec;restEnd=Date.now()+sec*1000;$("rest").hidden=false;restPad();try{updWBack()}catch(e){}$("rest").classList.remove("end");clearInterval(restI);restI=setInterval(tickRest,250);tickRest()}
 function tickRest(){const left=(restEnd-Date.now())/1000;$("rest-t").textContent=mmss(left);$("rest-fill").style.width=Math.max(0,left/restLen*100)+"%";
   if(left<=0){clearInterval(restI);NTFY_PENDING=false;$("rest").classList.add("end");$("rest-t").textContent="Go";beep();document.body.classList.remove("restflash");void document.body.offsetWidth;document.body.classList.add("restflash");setTimeout(()=>document.body.classList.remove("restflash"),1200);setTimeout(()=>{if(restEnd<=Date.now())$("rest").hidden=true},6000)}}
-function stopRest(){if(restEnd>Date.now()+1500)ntfyCancel();clearInterval(restI);$("rest").hidden=true;try{updWBack()}catch(e){}}
+function restPad(){const b=[$("rest"),$("wback")].filter(x=>x&&!x.hidden),on=b.length>0;document.body.classList.toggle("resting",on);if(on)try{document.body.style.setProperty("--restH",Math.ceil(Math.max(...b.map(x=>x.getBoundingClientRect().height)))+"px")}catch(e){}}
+function stopRest(){if(restEnd>Date.now()+1500)ntfyCancel();clearInterval(restI);$("rest").hidden=true;restPad();try{updWBack()}catch(e){}}
 function ntfyResched(){const left=(restEnd-Date.now())/1000;if(left>=10){const ex=W&&W.exercises.find(x=>x.sets.some(st=>!st.done));ntfySend(left,ex?"Next: "+ex.name:"Time for your next set")}else ntfyCancel()}
 $("rest-m").addEventListener("click",()=>{restEnd-=15000;tickRest();ntfyResched()});
 $("rest-p").addEventListener("click",()=>{restEnd+=15000;restLen+=15;if($("rest").classList.contains("end")){$("rest").classList.remove("end");clearInterval(restI);restI=setInterval(tickRest,250)}tickRest();ntfyResched()});
@@ -3631,7 +3634,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="18 Dec 2026 (c)";
+const APP_VERSION="19 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
