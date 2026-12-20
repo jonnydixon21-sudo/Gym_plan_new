@@ -20,9 +20,9 @@ ok('tap fills the box and closes list',await p.evaluate(()=>/Romanian deadlift/i
 await p.click('[data-pickany="0"]');await p.waitForTimeout(300);
 ok('swap uses picked name',await p.evaluate(()=>/Romanian deadlift/i.test(W.exercises[0].name)));
 // word-start match: "curl" finds "Lying leg curl"
-await p.fill('#w-addnew','');await p.click('#w-addnew');await p.keyboard.type('curl');await p.waitForTimeout(200);
-const l3=await p.$$eval('.acbox button',e=>e.map(x=>x.textContent));ok('matches any word too',l3.some(n=>/leg curl/i.test(n)),l3.slice(0,6).join(' | '));
-await p.keyboard.press('Escape');
+await p.fill('#w-addq','curl');await p.waitForTimeout(200);
+const l3=await p.$$eval('#w-addres [data-wadd]',e=>e.map(x=>x.dataset.wadd));ok('add-exercise search matches any word too',l3.some(n=>/leg curl/i.test(n)),l3.slice(0,6).join(' | '));
+await p.fill('#w-addq','');
 await p.evaluate(()=>endSession());await p.waitForTimeout(200);
 // workout editor
 await p.evaluate(()=>{document.getElementById('split-card').open=true});await p.click('.spcog');await p.waitForTimeout(300);

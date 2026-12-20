@@ -14,7 +14,9 @@ await p.click('[data-swapex="0"]');await p.waitForTimeout(200);await p.fill('#sw
 const a=await ph();ok('after swap: suggestions from the new exercise',a.length>0&&a.every(v=>v==='93'),JSON.stringify(a));
 ok('previous column matches',/93×9/.test(await p.$eval('.wex[data-ex="0"] .set:not(.hd) .prev',e=>e.textContent)));
 // added exercise gets suggestions too
-await p.fill('#w-addnew','Lying leg curl');await p.keyboard.press('Escape');await p.click('#w-add');await p.waitForTimeout(300);
+const addEx=async n=>{await p.evaluate(n=>{if(!libNames().some(x=>x.k===norm(n))){const {src,...i}=exInfo(n)||{};D.exdb={...(D.exdb||{}),[norm(n)]:{...i,name:n}}}},n);
+  await p.fill('#w-addq',n);await p.waitForTimeout(150);await p.click(`#w-addres [data-wadd="${n}"]`);await p.waitForTimeout(250)};
+await addEx('Lying leg curl');
 ok('added exercise suggests last weight',await p.evaluate(()=>{const i=W.exercises.length-1;return document.querySelector(`.wex[data-ex="${i}"] input[data-f="kg"]`).placeholder==='93'&&W.exercises[i].sets[0].sug==='93'}));
 // repair a workout saved with the old bug
 await p.evaluate(()=>{W.exercises[0].sets.forEach((s,i)=>{s.sug=i?'132':'152'});saveLive(true)});await p.reload();await p.waitForTimeout(1500);

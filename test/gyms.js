@@ -25,7 +25,9 @@ ok('picker asks which gym',await vis('#gympop')&&/Which gym/.test(await p.$eval(
 await p.screenshot({path:SH+'gyms-pick.png'});
 await p.click(`[data-gympick="${G[1]}"]`);await p.waitForTimeout(300);
 ok('workout at JD',await p.evaluate(g=>W&&W.gym===g,G[1])&&/at JD/.test(await p.$eval('#w-live .whead',e=>e.innerText)));
-const add=async n=>{await p.fill('#w-addnew',n);await p.keyboard.press('Escape');await p.click('#w-add');await p.waitForTimeout(250)};
+const addEx=async n=>{await p.evaluate(n=>{if(!libNames().some(x=>x.k===norm(n))){const {src,...i}=exInfo(n)||{};D.exdb={...(D.exdb||{}),[norm(n)]:{...i,name:n}}}},n);
+  await p.fill('#w-addq',n);await p.waitForTimeout(150);await p.click(`#w-addres [data-wadd="${n}"]`);await p.waitForTimeout(250)};
+const add=addEx;
 await add('Tricep pushdown');await add('Dumbbell curl');
 const sug=()=>p.evaluate(()=>{const n=W.exercises.length;return [W.exercises[n-2].sets[0].sug,W.exercises[n-1].sets[0].sug]});
 ok('at JD: pushdown from JD, curl from latest',JSON.stringify(await sug())==='["25","16"]',JSON.stringify(await sug()));

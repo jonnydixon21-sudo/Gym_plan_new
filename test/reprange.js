@@ -23,7 +23,9 @@ await p.selectOption('#lib-p','Quads');await p.fill('#lib-reps','6-8');await p.s
 ok('new exercise keeps its range',await p.evaluate(()=>{const d=exDefault('Pendulum squat');return d&&d.reps==='6-8'&&d.sets===3}));
 // add in a live workout
 await p.evaluate(()=>goTo('training','gym'));await p.click('.tw button[data-tpl]');await p.click('#pv-start');await p.waitForTimeout(300);
-await p.fill('#w-addnew','Pendulum squat');await p.keyboard.press('Escape');await p.click('#w-add');await p.waitForTimeout(300);
+const addEx=async n=>{await p.evaluate(n=>{if(!libNames().some(x=>x.k===norm(n))){const {src,...i}=exInfo(n)||{};D.exdb={...(D.exdb||{}),[norm(n)]:{...i,name:n}}}},n);
+  await p.fill('#w-addq',n);await p.waitForTimeout(150);await p.click(`#w-addres [data-wadd="${n}"]`);await p.waitForTimeout(250)};
+await addEx('Pendulum squat');
 ok('added with 3 × 6-8',await p.evaluate(()=>{const e=W.exercises[W.exercises.length-1];return e.name==='Pendulum squat'&&JSON.stringify(e.groups)==='[[3,"6-8"]]'&&e.sets.every(s=>s.target==='6-8')}));
 // swap in
 const i1=await p.evaluate(()=>W.exercises.findIndex((e,i)=>i>0&&e.groups[0][1]!=='6-8'));
@@ -48,6 +50,6 @@ ok('nothing extra stored',await p.evaluate(()=>!JSON.stringify(D.program||{}).in
 // an exercise with no saved range uses the one it has in your workouts
 const other=await p.evaluate(()=>{const t=tplOf(TEMPLATES[1].title).ex.find(e=>!exDefault0(e.name));return t?{n:t.name,r:t.groups[0][1]}:null;function exDefault0(n){const o=D.exdb[norm(n)];return o&&o.reps}});
 if(other){await p.evaluate(()=>goTo('training','gym'));await p.click('.tw button[data-tpl]');await p.click('#pv-start');await p.waitForTimeout(300);
-  await p.fill('#w-addnew',other.n);await p.keyboard.press('Escape');await p.click('#w-add');await p.waitForTimeout(300);
+  await addEx(other.n);
   ok('added mid-workout uses its usual range',await p.evaluate(r=>{const e=W.exercises[W.exercises.length-1];return e.groups.every(g=>g[1]===r)},other.r),JSON.stringify(other));await p.evaluate(()=>endSession())}
 console.log('errors:',JSON.stringify(errs.slice(0,5)));console.log('FAILS',fails);await b.close()})();

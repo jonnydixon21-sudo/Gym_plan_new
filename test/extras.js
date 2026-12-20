@@ -28,7 +28,9 @@ await p.fill('[data-f="reps"][data-ex="1"][data-s="0"]','8');await p.click('[dat
 ok('rest after second half uses its own time',!(await p.$eval('#rest',e=>e.hidden))&&/1:(2|3)\d/.test(await p.$eval('#rest-t',e=>e.textContent)),await p.$eval('#rest-t',e=>e.textContent));
 await p.click('#rest-x');
 // plates: incline smith? Upper has no barbell -> add one
-await p.fill('#w-addnew','Incline Smith machine press');await p.click('#w-add');await p.waitForTimeout(200);
+const addEx=async n=>{await p.evaluate(n=>{if(!libNames().some(x=>x.k===norm(n))){const {src,...i}=exInfo(n)||{};D.exdb={...(D.exdb||{}),[norm(n)]:{...i,name:n}}}},n);
+  await p.fill('#w-addq',n);await p.waitForTimeout(150);await p.click(`#w-addres [data-wadd="${n}"]`);await p.waitForTimeout(250)};
+await addEx('Incline Smith machine press');
 const last=await p.evaluate(()=>W.exercises.length-1);await p.fill(`[data-f="kg"][data-ex="${last}"][data-s="0"]`,'72.5');await p.click(`[data-plates="${last}"]`);await p.waitForTimeout(150);
 const pl=await p.$eval('.plates',e=>e.innerText.replace(/\n+/g,' | '));ok('plates for 72.5 on 20kg bar',/Each side: 25 \+ 1.25/.test(pl),pl);
 await p.click('[data-bar="15"]');ok('bar changes',/Each side: 25 \+ 2.5 \+ 1.25/.test(await p.$eval('.plates',e=>e.innerText)),await p.$eval('.plates',e=>e.innerText.replace(/\n+/g,' | ')));
