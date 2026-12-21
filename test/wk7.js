@@ -35,6 +35,13 @@ ok('month: 2 sessions',/^2/.test(await p.$eval('#wk-body .wkstats>div b',e=>e.te
 ok('month note',/last 30 days/.test(await p.$eval('#wk-note',e=>e.textContent))&&await p.$eval('[data-wkr="30"]',e=>e.getAttribute('aria-pressed'))==='true');
 await p.screenshot({path:SH+'wk30.png',fullPage:true});
 await p.reload();await p.waitForTimeout(800);await p.evaluate(()=>goTo('progress','recent'));await p.waitForTimeout(300);
+await p.click('[data-wkr="split"]');await p.waitForTimeout(250);
+const cl=await p.evaluate(()=>cycleLen());
+ok('Split uses one cycle of the split ('+cl+' days)',new RegExp('last '+cl+' days, one full cycle').test(await p.$eval('#wk-note',e=>e.textContent))&&await p.$eval('[data-wkr="split"]',e=>e.getAttribute('aria-pressed'))==='true'&&await p.$eval('[data-wkr="7"]',e=>e.getAttribute('aria-pressed'))==='false');
+const rowS=await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus);
+ok('Split counts sessions inside the cycle only',rowS===(cl>=10?'4':'3'),rowS+' cycle '+cl);
+await p.screenshot({path:SH+'wksplit.png'});
+await p.click('[data-wkr="30"]');await p.waitForTimeout(150);
 ok('month remembered',await p.$eval('[data-wkr="30"]',e=>e.getAttribute('aria-pressed'))==='true');
 await p.click('[data-wkr="7"]');await p.waitForTimeout(200);
 ok('back to 7 days',(await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus))==='3');
