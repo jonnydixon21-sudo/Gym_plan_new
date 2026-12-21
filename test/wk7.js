@@ -38,6 +38,17 @@ await p.reload();await p.waitForTimeout(800);await p.evaluate(()=>goTo('progress
 ok('month remembered',await p.$eval('[data-wkr="30"]',e=>e.getAttribute('aria-pressed'))==='true');
 await p.click('[data-wkr="7"]');await p.waitForTimeout(200);
 ok('back to 7 days',(await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus))==='3');
+ok('Direct picked by default',await p.$eval('[data-wkm="direct"]',e=>e.getAttribute('aria-pressed'))==='true'&&await vis('[data-wkm="total"]'));
+// a row on the same day: direct Biceps unchanged, total gets ½ per set
+await p.evaluate(async()=>{await db.doc("workouts/t-wk7-r").set({date:addDays(TODAY,-1),title:"Back",exercises:[{name:"Seated cable row",sets:[{kg:50,reps:10},{kg:50,reps:10}]}],source:"app"})});await p.waitForTimeout(400);
+await p.evaluate(()=>renderWk7());await p.waitForTimeout(150);
+const bi=()=>p.$$eval('#wk-body .wkm',rs=>{const r=rs.find(x=>x.querySelector('span').textContent==='Biceps');return r?r.querySelector(':scope>b').textContent:null});
+const biD=await bi();await p.click('[data-wkm="total"]');await p.waitForTimeout(200);const biT=await bi();
+const exp=await p.evaluate(()=>{const v=volumeIn(addDays(TODAY,-6),TODAY).g.Biceps;return {d:v.d,t:Math.round((v.d+v.ie)*2)/2}});
+ok('Direct biceps ignores rows, Total adds them',+biD===exp.d&&+biT===exp.t&&exp.t>exp.d,biD+' / '+biT+' '+JSON.stringify(exp));
+ok('Total remembered',(await p.reload(),await p.waitForTimeout(800),await p.evaluate(()=>goTo('progress','recent')),await p.waitForTimeout(300),await p.$eval('[data-wkm="total"]',e=>e.getAttribute('aria-pressed'))==='true'));
+await p.screenshot({path:SH+'wktotal.png',fullPage:true});
+await p.click('[data-wkm="direct"]');await p.waitForTimeout(100);
 await p.click('[data-wkr="30"]');await p.waitForTimeout(100);
 await p.screenshot({path:SH+'wk7.png',fullPage:true});
 ok('no sideways scroll',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));

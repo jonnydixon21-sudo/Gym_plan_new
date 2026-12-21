@@ -577,7 +577,7 @@ body.restflash::after{content:"Rest over · next set";position:fixed;inset:0;z-i
 .wkset.top{border-left-color:var(--good)}.wkset.in{border-left-color:var(--accent)}.wkset.lo{border-left-color:var(--warn)}.wkset small{color:var(--muted);margin-left:4px}
 .wkstats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.wkstats.three{grid-template-columns:repeat(3,1fr)}.wkstats.three b{font-size:1.1rem}.wkstats>div{background:var(--surface-2);border-radius:12px;padding:8px 10px}.wkstats b{display:block;font-size:1.25rem}.wkstats small{color:var(--muted);font-size:.8rem}
 .pill.mute{background:var(--surface-2);color:var(--muted)}.wkex>small{display:block}
-.wkmus{display:grid;gap:8px}.wkm{display:grid;grid-template-columns:8.5em 1fr 2em;align-items:center;gap:10px}.wkm>b{text-align:right;font-size:1.05rem}
+.wkmus{display:grid;gap:8px}.wkmode{margin:2px 0 -4px}.wkm>b.mono{white-space:nowrap}.wkm{display:grid;grid-template-columns:8.5em 1fr 2em;align-items:center;gap:10px}.wkm>b{text-align:right;font-size:1.05rem}
 .wkm>i{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.wkm>i>b{display:block;height:100%;border-radius:4px;background:var(--accent)}.wkm.zero{color:var(--muted)}
 .libdelbtn{color:var(--weak)!important;margin-left:auto}.libdel summary{cursor:pointer;font-weight:600}.libdel .libitem{margin-top:6px}
 .lxgrid{display:grid;gap:16px}.lxsug{display:grid;gap:6px;margin-top:8px}.lxsug:empty{display:none}
@@ -3500,15 +3500,16 @@ function renderWk7(){const el=$("wk-body");if(!el)return;const days=wkDays();
   document.querySelectorAll("[data-wkr]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.wkr===days)));
   const nt=$("wk-note");if(nt)nt.textContent=`Your last ${days===30?"30 days":"7 days"}. Sessions and sets show done / planned.`;
   const {tot,miss}=wkData(days),pc=(a,b)=>b?Math.round(a/b*100)+"%":"–",past=miss.filter(m=>!m.today);
-  const v=volumeIn(addDays(TODAY,-(days-1)),TODAY).g,n=g=>v[g]?v[g].d:0,gs=MGROUPS.filter(g=>n(g)>0||mRange(g).max>0),mx=Math.max(1,...gs.map(n));
+  const v=volumeIn(addDays(TODAY,-(days-1)),TODAY).g,tm=L.wkMode==="total",n=g=>v[g]?(tm?Math.round((v[g].d+v[g].ie)*2)/2:v[g].d):0,gs=MGROUPS.filter(g=>n(g)>0||mRange(g).max>0),mx=Math.max(1,...gs.map(n));
   el.innerHTML=`<div class="card wkcard"><div class="wkstats">
       <div><b class="mono">${tot.sessions}${past.length?` / ${tot.sessions+past.length}`:""}</b><small>Sessions</small></div>
       <div><b class="mono">${tot.sets}${tot.planned?` / ${tot.planned}`:""}</b><small>Sets</small></div>
       <div><b class="mono">${pc(tot.inr,tot.ranged)}</b><small>Sets in range or above</small></div>
       <div><b class="mono">${tot.cmp?`${tot.beat} / ${tot.cmp}`:"–"}</b><small>Beat last time</small></div></div></div>
-  <div class="card"><h2>Sets per muscle</h2>${gs.length?`<div class="wkmus">${gs.map(g=>`<div class="wkm${n(g)?"":" zero"}"><span>${esc(g)}</span><i><b style="width:${n(g)/mx*100}%"></b></i><b class="mono">${n(g)}</b></div>`).join("")}</div>`:`<p class="note">No sets logged in the last ${days===30?"month":"7 days"}.</p>`}</div>`}
+  <div class="subtabs wkmode" role="group" aria-label="Count"><button class="chip" type="button" data-wkm="total" aria-pressed="${tm}">Total</button><button class="chip" type="button" data-wkm="direct" aria-pressed="${!tm}">Direct</button></div>
+  <div class="card"><h2>Sets per muscle</h2><p class="note">${tm?"Every set that works the muscle. Sets where it's not the main muscle count at their share, e.g. rows give biceps ½.":"Only exercises where it's the main muscle, e.g. biceps counts curls, not rows."}</p>${gs.length?`<div class="wkmus">${gs.map(g=>`<div class="wkm${n(g)?"":" zero"}"><span>${esc(g)}</span><i><b style="width:${n(g)/mx*100}%"></b></i><b class="mono">${n(g)}</b></div>`).join("")}</div>`:`<p class="note">No sets logged in the last ${days===30?"month":"7 days"}.</p>`}</div>`}
 
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#tr-wk")){L.wkRange="7";return}const b=e.target.closest&&e.target.closest("[data-wkr]");if(!b)return;L.wkRange=b.dataset.wkr;try{saveL()}catch(err){}renderWk7()},true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#tr-wk")){L.wkRange="7";return}const m=e.target.closest&&e.target.closest("[data-wkm]");if(m){L.wkMode=m.dataset.wkm;try{saveL()}catch(err){}renderWk7();return}const b=e.target.closest&&e.target.closest("[data-wkr]");if(!b)return;L.wkRange=b.dataset.wkr;try{saveL()}catch(err){}renderWk7()},true);
 /* rest-over flash: any touch clears it straight away */
 document.addEventListener("pointerdown",()=>{if(document.body.classList.contains("restflash"))document.body.classList.remove("restflash")},true);
 /* Add exercise during a workout: search your exercise list, tap one to add it */
@@ -3660,7 +3661,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="21 Dec 2026 (a)";
+const APP_VERSION="21 Dec 2026 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
