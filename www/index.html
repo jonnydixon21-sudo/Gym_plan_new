@@ -577,7 +577,7 @@ body.restflash::after{content:"Rest over · next set";position:fixed;inset:0;z-i
 .wkset.top{border-left-color:var(--good)}.wkset.in{border-left-color:var(--accent)}.wkset.lo{border-left-color:var(--warn)}.wkset small{color:var(--muted);margin-left:4px}
 .wkstats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.wkstats.three{grid-template-columns:repeat(3,1fr)}.wkstats.three b{font-size:1.1rem}.wkstats>div{background:var(--surface-2);border-radius:12px;padding:8px 10px}.wkstats b{display:block;font-size:1.25rem}.wkstats small{color:var(--muted);font-size:.8rem}
 .pill.mute{background:var(--surface-2);color:var(--muted)}.wkex>small{display:block}
-.wkmus{display:grid;gap:8px}.wkmode{margin:2px 0 -4px}.wkm>b.mono{white-space:nowrap}.wkm{display:grid;grid-template-columns:8.5em 1fr 2em;align-items:center;gap:10px}.wkm>b{text-align:right;font-size:1.05rem}
+.wkmus{display:grid;gap:8px}#wk-body{display:grid;gap:16px}.wkmode{margin:0}.wkm>b.mono{white-space:nowrap}.wkm{display:grid;grid-template-columns:8.5em 1fr 2em;align-items:center;gap:10px}.wkm>b{text-align:right;font-size:1.05rem}
 .wkm>i{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.wkm>i>b{display:block;height:100%;border-radius:4px;background:var(--accent)}.wkm.zero{color:var(--muted)}
 .libdelbtn{color:var(--weak)!important;margin-left:auto}.libdel summary{cursor:pointer;font-weight:600}.libdel .libitem{margin-top:6px}
 .lxgrid{display:grid;gap:16px}.lxsug{display:grid;gap:6px;margin-top:8px}.lxsug:empty{display:none}
@@ -3661,7 +3661,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="21 Dec 2026 (b)";
+const APP_VERSION="21 Dec 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));

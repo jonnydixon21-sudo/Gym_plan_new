@@ -48,6 +48,7 @@ const exp=await p.evaluate(()=>{const v=volumeIn(addDays(TODAY,-6),TODAY).g.Bice
 ok('Direct biceps ignores rows, Total adds them',+biD===exp.d&&+biT===exp.t&&exp.t>exp.d,biD+' / '+biT+' '+JSON.stringify(exp));
 ok('Total remembered',(await p.reload(),await p.waitForTimeout(800),await p.evaluate(()=>goTo('progress','recent')),await p.waitForTimeout(300),await p.$eval('[data-wkm="total"]',e=>e.getAttribute('aria-pressed'))==='true'));
 await p.screenshot({path:SH+'wktotal.png',fullPage:true});
+ok('gap above and below the Total/Direct buttons',await p.evaluate(()=>{const m=document.querySelector('.wkmode').getBoundingClientRect(),a=document.querySelector('#wk-body .wkcard').getBoundingClientRect(),c=document.querySelector('.wkmode').nextElementSibling.getBoundingClientRect();return m.top-a.bottom>=12&&c.top-m.bottom>=12}));
 await p.click('[data-wkm="direct"]');await p.waitForTimeout(100);
 await p.click('[data-wkr="30"]');await p.waitForTimeout(100);
 await p.screenshot({path:SH+'wk7.png',fullPage:true});
