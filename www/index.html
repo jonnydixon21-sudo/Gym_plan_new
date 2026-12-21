@@ -1321,7 +1321,8 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
   </section>
 
   <section class="view" id="view-recent" hidden>
-    <p class="note">Your last 7 days. Sessions and sets show done / planned.</p>
+    <div class="subtabs" role="group" aria-label="Period"><button class="chip" type="button" data-wkr="7" aria-pressed="true">Last 7 days</button><button class="chip" type="button" data-wkr="30" aria-pressed="false">Last month</button></div>
+    <p class="note" id="wk-note">Your last 7 days. Sessions and sets show done / planned.</p>
     <div id="wk-body"></div>
   </section>
 </div>
@@ -3333,7 +3334,7 @@ $("view-progress").appendChild($("view-photos"));$("view-photos").hidden=false;
 /* Six main sections, each made of one or more panes (the older screens), with chips to switch between them */
 const NAV={today:[["today","view-today","Today"]],
   training:[["home","hub-training","Training"],["gym","view-gym","Gym"],["run","view-run","Run"]],
-  progress:[["home","hub-progress","Progress"],["body","view-progress","Body"],["lifts","view-lifts","Lifts"],["photos","view-photos","Photos"],["coach","view-coach","Coach"],["catchup","view-catchup","Catch up"],["recent","view-recent","Last 7 days"]],
+  progress:[["home","hub-progress","Progress"],["body","view-progress","Body"],["lifts","view-lifts","Lifts"],["photos","view-photos","Photos"],["coach","view-coach","Coach"],["catchup","view-catchup","Catch up"],["recent","view-recent","Recent training"]],
   nutrition:[["home","hub-nutrition","Nutrition"],["meals","food-meals","Meals"],["foods","food-lib","Food library"],["shop","food-shop","Shopping list"],["prep","food-prep","Meal prep"],["targets","pane-targets","Targets"]],
   schedule:[["home","hub-schedule","Schedule"],["shifts","food-shifts","My weeks"],["days","food-days","Plan your days"],["rundays","pane-rundays","Plan your runs"]],
   settings:[["settings","view-settings","Settings"]]};
@@ -3400,7 +3401,7 @@ const HUB_ICON={foods:'<path d="M3 5.5C3 4.7 3.7 4 4.5 4H10c1.1 0 2 .9 2 2v14c0-
   rundays:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6H16"/>'};
 const hubSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${HUB_ICON[k]||""}</svg>`;
 const HUB={training:[["gym","Gym","Workouts, your split and past sessions"],["run","Run","Planned runs and your run log"]],
-  progress:[["body","Body","Weight trend, check-ins and goals"],["lifts","Lifts","Strength, PBs and weekly volume"],["photos","Photos","Progress photos"],["coach","Coach","Your weekly review"],["catchup","Catch up","Log a day you missed"],["recent","Last 7 days","Sets per muscle this week"]],
+  progress:[["body","Body","Weight trend, check-ins and goals"],["lifts","Lifts","Strength, PBs and weekly volume"],["photos","Photos","Progress photos"],["coach","Coach","Your weekly review"],["catchup","Catch up","Log a day you missed"],["recent","Recent training","Sets per muscle, last 7 days or month"]],
   nutrition:[["foods","Food library","Saved foods and ingredients"],["meals","Meals","Recipes and meal plans"],["shop","Shopping","Build shopping lists"],["prep","Meal prep","Plan batches and days"],["targets","Targets","",1]],
   schedule:[["shifts","My weeks","Shifts, days off and leave"],["days","Plan your days","Meals and times for each kind of day"],["rundays","Plan your runs","Which days you run and when"]]};
 var HUB_PUSHED=false;
@@ -3478,7 +3479,8 @@ window.addEventListener("popstate",()=>{if(document.body.dataset.tab==="settings
 function wkPlan(w,name){const t=tplOf(w.title),e=t&&t.ex.find(x=>norm(x.name)===norm(name)),tg=e?targets(e.groups||[]):[];
   if(tg.length)return {range:tg[0],sets:tg.length};const d=exDefault(name);return d?{range:d.reps,sets:d.sets||null}:{range:null,sets:null}}
 function wkSetCls(reps,range){if(!range)return "";const {lo,hi}=rr(range);return reps>=hi?"top":reps>=lo?"in":"lo"}
-function wkData(){const from=addDays(TODAY,-6),H=liftHistory(),u=unitW();
+function wkDays(){return L.wkRange==="30"?30:7}
+function wkData(days){days=days||7;const from=addDays(TODAY,-(days-1)),H=liftHistory(),u=unitW();
   const ws=D.workouts.filter(w=>w.date>=from&&w.date<=TODAY&&(w.exercises||[]).length).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a._id<b._id?1:-1));
   const tot={sessions:ws.length,sets:0,planned:0,ranged:0,inr:0,beat:0,cmp:0};
   const list=ws.map(w=>{const ex=(w.exercises||[]).map(e=>{const sets=(e.sets||[]).filter(s=>+s.reps>0),p=wkPlan(w,e.name),h=H[exKey(e.name,gymOf(w))];
@@ -3492,17 +3494,21 @@ function wkData(){const from=addDays(TODAY,-6),H=liftHistory(),u=unitW();
     const t=tplOf(w.title),done=new Set(ex.map(x=>norm(x.name))),skip=t?t.ex.filter(e=>!done.has(norm(e.name))&&targets(e.groups||[]).length).map(e=>e.name):[];
     tot.planned+=t?t.ex.reduce((a,e)=>a+targets(e.groups||[]).length,0)+ex.filter(x=>!t.ex.some(e=>norm(e.name)===norm(x.name))).reduce((a,x)=>a+(x.plan.sets||0),0):ex.reduce((a,x)=>a+(x.plan.sets||0),0);
     return {w,ex,skip}});
-  const miss=[];for(let i=6;i>=0;i--){const d=addDays(TODAY,-i);if(d<START.date)continue;const st=cuStatus(d);if(st.gymPlan&&!st.gymDone)miss.push({d,title:cuPlanned(d)||plannedWorkout(d)||"",today:d===TODAY})}
+  const miss=[];for(let i=days-1;i>=0;i--){const d=addDays(TODAY,-i);if(d<START.date)continue;const st=cuStatus(d);if(st.gymPlan&&!st.gymDone)miss.push({d,title:cuPlanned(d)||plannedWorkout(d)||"",today:d===TODAY})}
   return {list,tot,miss,u}}
-function renderWk7(){const el=$("wk-body");if(!el)return;const {tot,miss}=wkData(),pc=(a,b)=>b?Math.round(a/b*100)+"%":"–",past=miss.filter(m=>!m.today);
-  const v=volumeIn(addDays(TODAY,-6),TODAY).g,n=g=>v[g]?v[g].d:0,gs=MGROUPS.filter(g=>n(g)>0||mRange(g).max>0),mx=Math.max(1,...gs.map(n));
+function renderWk7(){const el=$("wk-body");if(!el)return;const days=wkDays();
+  document.querySelectorAll("[data-wkr]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.wkr===days)));
+  const nt=$("wk-note");if(nt)nt.textContent=`Your last ${days===30?"30 days":"7 days"}. Sessions and sets show done / planned.`;
+  const {tot,miss}=wkData(days),pc=(a,b)=>b?Math.round(a/b*100)+"%":"–",past=miss.filter(m=>!m.today);
+  const v=volumeIn(addDays(TODAY,-(days-1)),TODAY).g,n=g=>v[g]?v[g].d:0,gs=MGROUPS.filter(g=>n(g)>0||mRange(g).max>0),mx=Math.max(1,...gs.map(n));
   el.innerHTML=`<div class="card wkcard"><div class="wkstats">
       <div><b class="mono">${tot.sessions}${past.length?` / ${tot.sessions+past.length}`:""}</b><small>Sessions</small></div>
       <div><b class="mono">${tot.sets}${tot.planned?` / ${tot.planned}`:""}</b><small>Sets</small></div>
       <div><b class="mono">${pc(tot.inr,tot.ranged)}</b><small>Sets in range or above</small></div>
       <div><b class="mono">${tot.cmp?`${tot.beat} / ${tot.cmp}`:"–"}</b><small>Beat last time</small></div></div></div>
-  <div class="card"><h2>Sets per muscle</h2>${gs.length?`<div class="wkmus">${gs.map(g=>`<div class="wkm${n(g)?"":" zero"}"><span>${esc(g)}</span><i><b style="width:${n(g)/mx*100}%"></b></i><b class="mono">${n(g)}</b></div>`).join("")}</div>`:`<p class="note">No sets logged in the last 7 days.</p>`}</div>`}
+  <div class="card"><h2>Sets per muscle</h2>${gs.length?`<div class="wkmus">${gs.map(g=>`<div class="wkm${n(g)?"":" zero"}"><span>${esc(g)}</span><i><b style="width:${n(g)/mx*100}%"></b></i><b class="mono">${n(g)}</b></div>`).join("")}</div>`:`<p class="note">No sets logged in the last ${days===30?"month":"7 days"}.</p>`}</div>`}
 
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#tr-wk")){L.wkRange="7";return}const b=e.target.closest&&e.target.closest("[data-wkr]");if(!b)return;L.wkRange=b.dataset.wkr;try{saveL()}catch(err){}renderWk7()},true);
 /* rest-over flash: any touch clears it straight away */
 document.addEventListener("pointerdown",()=>{if(document.body.classList.contains("restflash"))document.body.classList.remove("restflash")},true);
 /* Add exercise during a workout: search your exercise list, tap one to add it */
@@ -3654,7 +3660,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="20 Dec 2026 (a)";
+const APP_VERSION="21 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));

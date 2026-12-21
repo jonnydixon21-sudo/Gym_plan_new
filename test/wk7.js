@@ -26,6 +26,19 @@ ok('week summary',/Sessions/.test(txt)&&/Sets/.test(txt)&&/67%/.test(txt)&&/Beat
 const mus=await p.evaluate(n=>exInfo(n)&&exInfo(n).p,info.name);
 const row=await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus);
 ok('sets per muscle: '+mus+' has 3 (old session not counted)',row==='3',row);
+ok('page title is Recent training',await p.evaluate(()=>[...document.querySelectorAll('.hubtitle')].some(e=>e.checkVisibility()&&/Recent training/.test(e.textContent))));
+ok('Last 7 days / Last month buttons, 7 days picked',await p.$eval('[data-wkr="7"]',e=>e.getAttribute('aria-pressed'))==='true'&&await vis('[data-wkr="30"]'));
+await p.click('[data-wkr="30"]');await p.waitForTimeout(300);
+const rowM=await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus);
+ok('last month counts the session 9 days ago too: '+mus+' has 4',rowM==='4',rowM);
+ok('month: 2 sessions',/^2/.test(await p.$eval('#wk-body .wkstats>div b',e=>e.textContent)),await p.$eval('#wk-body .wkstats>div b',e=>e.textContent));
+ok('month note',/last 30 days/.test(await p.$eval('#wk-note',e=>e.textContent))&&await p.$eval('[data-wkr="30"]',e=>e.getAttribute('aria-pressed'))==='true');
+await p.screenshot({path:SH+'wk30.png',fullPage:true});
+await p.reload();await p.waitForTimeout(800);await p.evaluate(()=>goTo('progress','recent'));await p.waitForTimeout(300);
+ok('month remembered',await p.$eval('[data-wkr="30"]',e=>e.getAttribute('aria-pressed'))==='true');
+await p.click('[data-wkr="7"]');await p.waitForTimeout(200);
+ok('back to 7 days',(await p.$$eval('#wk-body .wkm',(rs,m)=>{const r=rs.find(x=>x.querySelector('span').textContent===m);return r?r.querySelector(':scope>b').textContent:null},mus))==='3');
+await p.click('[data-wkr="30"]');await p.waitForTimeout(100);
 await p.screenshot({path:SH+'wk7.png',fullPage:true});
 ok('no sideways scroll',await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
 // back to Progress home
@@ -35,5 +48,5 @@ ok('back goes to Progress home',await vis('#hub-progress'));
 await p.click('#tab-training');await p.waitForTimeout(200);
 ok('Training home has Sets this week',await vis('#tr-wk'));
 await p.click('#tr-wk');await p.waitForTimeout(300);
-ok('link opens Last 7 days',await vis('#view-recent'));
+ok('link opens on Last 7 days',await vis('#view-recent')&&await p.$eval('[data-wkr="7"]',e=>e.getAttribute('aria-pressed'))==='true');
 console.log('errors:',JSON.stringify(errs));console.log('FAILS',fails);await b.close();process.exit(fails?1:0)})();
