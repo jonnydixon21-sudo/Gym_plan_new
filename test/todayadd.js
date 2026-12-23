@@ -10,7 +10,7 @@ const sel=async(v)=>{await p.selectOption('#ta-type',v);await p.waitForTimeout(1
 const open=async()=>{await p.evaluate(()=>{const t=document.getElementById('tadd');if(!t.open){t.open=true}});await p.waitForTimeout(150)};
 ok('summary on today',await p.evaluate(()=>document.getElementById('tadd-sum').textContent==="Add to today's plan"));
 // rest day ahead
-const rest=await p.evaluate(()=>{for(let i=0;i<8;i++){const d=addDays(TODAY,i);if(dayInfo(d).type==='R'&&!dayInfo(d).rugby)return d}});
+const rest=await p.evaluate(()=>{for(let i=1;i<9;i++){const d=addDays(TODAY,i);if(dayInfo(d).type==='R'&&!dayInfo(d).rugby)return d}});
 const gym=await p.evaluate(()=>{for(let i=0;i<8;i++){const d=addDays(TODAY,i);if(gymDay(d))return d}});
 ok('found days',!!rest&&!!gym,rest+' '+gym);
 await go(rest);await open();

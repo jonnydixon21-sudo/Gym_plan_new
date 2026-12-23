@@ -1360,7 +1360,10 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
     const land=matchMedia("(orientation: landscape)").matches,sw0=screen.width||0,sh0=screen.height||0;
     const sw=sw0&&sh0?(land?Math.max(sw0,sh0):Math.min(sw0,sh0)):0;
     /* 100% uses the same kind of setting as the other sizes (the screen's own width), so going back to 100% from another size resets properly on iPhone */
-    const want=touch&&sw>=280&&sw<=1400?`width=${Math.round(sw/uz)},viewport-fit=cover`:"width=device-width,initial-scale=1,viewport-fit=cover";
+    /* iPhone/iPad zoom in when you tap a box to type; capping the scale at the page's own scale stops that (pinch zoom still works on iOS) */
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&(navigator.maxTouchPoints||0)>1);
+    const lw=Math.round(sw/(uz||1)),cap=ios&&lw>0?`,maximum-scale=${(sw/lw).toFixed(4)}`:"";
+    const want=touch&&sw>=280&&sw<=1400?`width=${lw},viewport-fit=cover${cap}`:`width=device-width,initial-scale=1,viewport-fit=cover${ios?",maximum-scale=1":""}`;
     if(meta&&meta.getAttribute("content")!==want)meta.setAttribute("content",want);
     let z=touch?1:uz;
     if(touch&&uz===1){const vw=window.innerWidth,s0=Math.min(sw0,sh0);const ps=s0>0&&s0<=500?s0:(vw>=640&&!/iPad/.test(navigator.userAgent)?430:0);if(ps>0&&vw>ps*1.25)z=vw/ps}
@@ -3661,7 +3664,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="21 Dec 2026 (d)";
+const APP_VERSION="23 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
