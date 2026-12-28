@@ -24,11 +24,11 @@ const next=await p.evaluate(d=>{const x=addDays(d,8),i=dayInfo(x);return {slot:i
 ok('same shift 8 days later has no run (not sticky)',next.slot==='day'&&next.run===null,JSON.stringify(next));
 ok('run days pattern untouched',await p.evaluate(()=>PATTERN.filter(x=>x.run).length)===3);
 // Today tab on that date
-await p.click('#tab-today');for(let k=0;k<days.indexOf(target);k++){await p.click('#d-next');await p.waitForTimeout(150)}
+await p.click('#tab-today');await p.evaluate(n=>{VIEW=addDays(TODAY,n);renderToday()},days.indexOf(target));await p.waitForTimeout(300);
 const eat=await p.$$eval('#eat > li',els=>els.map(l=>{const t=l.querySelector('input.tedit');return (t?t.value:'')+' '+(l.querySelector('b,strong')||{}).textContent}));
 console.log('   today-view rows:',eat.join(' | '));
 ok('Today view for that date shows the run',eat.includes('17:30 Easy 5K'));
-for(let k=0;k<days.indexOf(target);k++){await p.click('#d-prev');await p.waitForTimeout(100)}
+await p.evaluate(()=>{VIEW=TODAY;renderToday()});
 // Run tab
 await p.evaluate(()=>goTo('run'));ok('Run tab lists it',(await p.$$eval('#run-next li',e=>e.map(x=>x.innerText))).some(x=>/Easy 5K/.test(x)));
 // one-off on TODAY shows on Today and log form picks the type

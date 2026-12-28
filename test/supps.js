@@ -38,8 +38,8 @@ r=await rows();ok('Vitamin D removed',r.length===2&&!r.some(x=>/Vitamin D/.test(
 // persistence + other day
 await p.reload();await p.waitForTimeout(1000);await p.evaluate(()=>{document.getElementById('supp-card').open=true});
 r=await rows();ok('list and tick survive a reload',r.length===2&&(await count())==='1/2',r.join(' ; '));
-await p.click('#d-next');await p.waitForTimeout(300);ok('next day starts unticked',(await count())==='0/2',await count());
-await p.click('#d-prev');await p.waitForTimeout(300);
+await p.evaluate(()=>{VIEW=addDays(TODAY,1);renderToday()});await p.waitForTimeout(300);ok('next day starts unticked',(await count())==='0/2',await count());
+await p.evaluate(()=>{VIEW=TODAY;renderToday()});await p.waitForTimeout(300);
 // remove all
 for(const k of await p.evaluate(()=>suppList().map(x=>x.k))){await p.click(`[data-suprm="${k}"]`);await p.click(`[data-suprm="${k}"]`);await p.waitForTimeout(250)}
 ok('empty list message',/No supplements on your list/.test(await p.$eval('#supps',e=>e.textContent))&&(await count())==='0/0');

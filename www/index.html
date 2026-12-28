@@ -864,7 +864,7 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
 
   <!-- TODAY -->
   <section class="view" id="view-today">
-    <div class="card">
+    <div class="card" id="day-card">
       <div class="row between" style="flex-wrap:nowrap">
         <button class="btn small ghost" id="d-prev" aria-label="Previous day">‹</button>
         <div style="text-align:center;min-width:0;flex:1"><b id="d-label" style="font-family:var(--f-display);font-size:1.1rem">Today</b><div class="note" id="d-shift"></div></div>
@@ -2227,6 +2227,8 @@ function effAlt(date,id){const log=D.food[date]||{},v=(log.swaps||{})[id];
 function renderDay(){if(EDITING_TIME)return;if(typeof refreshHub==="function")refreshHub();{const cu=$("view-catchup");if(cu&&!cu.hidden&&typeof renderCatchup==="function")try{renderCatchup()}catch(err){}}{const wk=$("view-recent");if(wk&&!wk.hidden&&typeof renderWk7==="function")try{renderWk7()}catch(err){}}if(typeof renderTadd==="function")renderTadd();renderFlex();renderTrainLog();renderRecent();
   const info=dayInfo(VIEW),P=TGd(VIEW,info.type),s=info.sched,log=D.food[VIEW]||{},eaten=log.eaten||{};
   const calNow=iso(new Date()),onShift=VIEW===TODAY&&TODAY!==calNow;
+  /* the day card only shows when looking at another day (from Catch up); other days live in Schedule */
+  {const dc=$("day-card");if(dc)dc.style.display=VIEW===TODAY?"none":""}
   $("d-label").textContent=onShift?`Your shift · ${WD(TODAY)} ${nice(TODAY)} – ${WD(calNow)} ${nice(calNow)}`:(TODAY!==calNow&&VIEW===calNow?"Starts at 7am":VIEW===TODAY?"Today":VIEW===addDays(TODAY,1)?"Tomorrow":VIEW===addDays(TODAY,-1)?"Yesterday":WD(VIEW))+" · "+nice(VIEW);
   $("d-label").title=onShift?"You're still on the night shift you started yesterday. Your new day starts at 7am when the shift ends.":"";
   $("d-shift").textContent=inPlan(VIEW)?`${info.label} · ${s.sum}`:"Before your plan started · saved for your info, not counted";
@@ -3386,7 +3388,7 @@ function show(tab,sub){buildNav();const libGo=(tab==="training"&&sub==="library"
   if(typeof updWBack==="function")try{updWBack()}catch(e){}}
 function libOpen(){const v=$("view-library");if(!v)return;const d=v.querySelector("details")||v;if(d.tagName==="DETAILS"&&!d.open)d.open=true;renderLibrary();try{d.scrollIntoView({block:"start"})}catch(e){}}
 function goTo(a,b){if(a==="food"&&b)return show(b);show(a,b)}
-TABS.forEach(t=>$("tab-"+t).addEventListener("click",()=>{show(t);window.scrollTo({top:0})}));
+TABS.forEach(t=>$("tab-"+t).addEventListener("click",()=>{if(t==="today"&&VIEW!==TODAY){VIEW=TODAY;try{renderToday()}catch(e){}}show(t);window.scrollTo({top:0})}));
 
 /* ---------- Nutrition home: today's intake, then a tile for each part (each opens as its own page with a back button) ---------- */
 /* ---------- hub pages: Training, Progress, Nutrition and Schedule open on a summary with a tile for each part; each part is its own page with a back button ---------- */
@@ -3670,7 +3672,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="28 Dec 2026 (b)";
+const APP_VERSION="28 Dec 2026 (c)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -5180,7 +5182,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(t.id==="bkr-later"){L.bkSnooze=addDays(TODAY,3);saveL();renderBkRem();return}
   if(t.id==="bkr-go"){t.textContent="Preparing…";await bkExport();renderBkRem();return}});
 /* ---------- quick-add recent extras ---------- */
-function recentExtras(){const out=[],seen=new Set();Object.keys(D.food).sort().reverse().forEach(d=>((D.food[d]||{}).extras||[]).slice().reverse().forEach(x=>{const k=norm(x.name||"");if(!k||seen.has(k)||out.length>=8)return;seen.add(k);out.push(x)}));return out}
+function recentExtras(){const out=[],seen=new Set();Object.keys(D.food).sort().reverse().forEach(d=>((D.food[d]||{}).extras||[]).slice().reverse().forEach(x=>{const k=norm(x.name||"");if(!k||seen.has(k)||out.length>=3)return;seen.add(k);out.push(x)}));return out}
 function renderRecent(){const el=$("x-recent");if(!el)return;const r=recentExtras();
   el.innerHTML=r.length?`<span class="note">Recent: tap to add again</span><div class="row xrec">${r.map((x,i)=>`<button type="button" class="chip" data-xrec="${i}">${esc(x.name)} <small>${Math.round(+x.kcal||0)} kcal</small></button>`).join("")}</div><span class="toast" id="xrec-toast"></span>`:""}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-xrec]");if(!b)return;const x=recentExtras()[+b.dataset.xrec];if(!x)return;

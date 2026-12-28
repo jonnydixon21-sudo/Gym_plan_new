@@ -19,5 +19,5 @@ for(const t of ['today','training','progress','nutrition','schedule','settings']
     await p.screenshot({path:SH+'nav-'+sb.replace(':','-')+'.png'});
   }}
 await p.reload();await p.waitForTimeout(1000);ok('remembers tab after reload',await p.evaluate(()=>L.tab==='settings'&&!document.getElementById('sec-settings').hidden));
-await p.click('#tab-today');await p.click('#today-plan');await p.waitForTimeout(300);ok('Change day or meals opens Schedule',await p.evaluate(()=>!document.getElementById('sec-schedule').hidden&&!document.getElementById('food-shifts').hidden));
+await p.click('#tab-today');await p.waitForTimeout(300);ok('no day card on today',await p.evaluate(()=>getComputedStyle(document.getElementById('day-card')).display==='none'));
 console.log('errors',errs,'FAILS',fails);await b.close();process.exit(fails||errs.length?1:0)})();
