@@ -587,6 +587,7 @@ body.restflash::after{content:"Rest over · next set";position:fixed;inset:0;z-i
 .sx{position:relative;display:block;width:100%}.sx input[type=search]{padding-right:40px;width:100%}.sx input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 .sxc{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:var(--surface-2);color:var(--muted);font:inherit;font-size:1.2rem;line-height:1;padding:0;display:none;cursor:pointer}.sx.has .sxc{display:block}
 #w-addres{margin-top:4px}
+.tgset{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:4px 0 8px}.tgset .field:first-child{grid-column:1/-1}
 .wkmiss{display:flex;justify-content:space-between;align-items:center;gap:8px}.wkmiss .btn{white-space:nowrap;flex:none}
 .cukey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin:8px 0 4px}.cukey span{display:inline-flex;align-items:center;gap:6px}
 .cuk{display:inline-grid;place-items:center;min-width:22px;height:20px;border-radius:6px;font-style:normal;font-size:.7rem;font-weight:700;background:var(--surface-2);color:var(--ink)}.cuk.done{background:#30a14e;color:#fff}.cuk.miss{min-width:10px;width:10px;height:10px;border-radius:50%;background:#e5484d}
@@ -3669,7 +3670,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="27 Dec 2026 (a)";
+const APP_VERSION="28 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -3877,12 +3878,14 @@ function mealOptsHtml(sel){sel=(MEALS[sel]&&MEALS[sel].of)||sel;const ids=Object
   return ids.map(id=>`<option value="${id}" ${id===sel?"selected":""}>${esc(MEALS[id].m)} · ${mealMac(id).kcal} kcal${usedIn[id]?" · "+usedIn[id]:""}</option>`).join("")+`<option value="__new">+ New meal…</option>`}
 function pedTotals(){const t={kcal:0,p:0,c:0,f:0};PED.rows.forEach(r=>{if(MEALS[r[1]]){const m=mealMac(r[1]);t.kcal+=m.kcal;t.p+=m.p;t.c+=m.c;t.f+=m.f}});return t}
 function renderTargets(){const el=$("tg-card");if(!el)return;
-  if(!window.TGD){window.TGD={T:{...PLAN.T},R:{...PLAN.R},rule:macroRuleOn()};const lb=bodyLb();if(TGD.rule&&lb)["T","R"].forEach(t=>Object.assign(TGD[t],macrosFor(TGD[t].kcal,lb)))}
+  if(!window.TGD){window.TGD={T:{...PLAN.T},R:{...PLAN.R},rule:macroRuleOn()};TGD.mset=macroSet();const lb=bodyLb();if(TGD.rule&&lb)["T","R"].forEach(t=>Object.assign(TGD[t],macrosFor(TGD[t].kcal,lb)))}
   const lb=bodyLb(),rule=TGD.rule&&!!lb;
   const sum=(t)=>SLOTS.map(([s,n])=>{const x={kcal:0,p:0,c:0,f:0};SCHED[s][t].rows.forEach(r=>{if(MEALS[r[1]]){const m=mealMac(r[1]);x.kcal+=m.kcal;x.p+=m.p;x.c+=m.c;x.f+=m.f}});return `<tr><td>${n}</td><td class="n">${x.kcal}</td><td class="n">${x.p}</td><td class="n">${x.c}</td><td class="n">${x.f}</td></tr>`}).join("");
   el.innerHTML=`<h2>Calories and macros</h2>
-  <label class="chkline"><input type="checkbox" id="tg-rule" ${rule?"checked":""} ${lb?"":"disabled"}> Set macros from my calories: protein 1g and fat 0.3g per lb of body weight, carbs the rest</label>
-  <p class="note">${lb?(rule?`Using ${Math.round(lb)} lb${unitW()==="lb"?"":` (${f1(lb/2.20462)}kg)`} from your weight trend: <b>${Math.round(lb)}g protein</b> and <b>${Math.round(lb*0.3)}g fat</b> a day. Just enter calories and carbs fill the rest.`:"Your own numbers: change calories, protein or fat and carbs fill the gap. Change carbs and calories follow."):"Log your weight on Today to use the 1g/lb formula. Until then, set your own numbers."}</p>
+  <label class="chkline"><input type="checkbox" id="tg-rule" ${rule?"checked":""} ${lb?"":"disabled"}> Set protein and fat from my calories, carbs the rest</label>
+  ${(()=>{const m=macroSet(),pc=m.mode==="pct",u=pc?"% of calories":"g per lb";return `<div class="tgset"><label class="field">Set them as<select id="tg-mode" ${rule?"":"disabled"}><option value="lb" ${pc?"":"selected"}>Per lb of body weight</option><option value="pct" ${pc?"selected":""}>% of calories</option></select></label>
+    <label class="field">Protein (${u})<input id="tg-pp" inputmode="decimal" value="${pc?m.pct.p:m.lb.p}" ${rule?"":"disabled"}></label><label class="field">Fat (${u})<input id="tg-fp" inputmode="decimal" value="${pc?m.pct.f:m.lb.f}" ${rule?"":"disabled"}></label></div>`})()}
+  <p class="note">${lb?(rule?(macroSet().mode==="pct"?`Protein ${macroSet().pct.p}% and fat ${macroSet().pct.f}% of each day's calories (training day <b>${TGD.T.p}g protein, ${TGD.T.f}g fat</b>; rest day <b>${TGD.R.p}g, ${TGD.R.f}g</b>). `:`Using ${Math.round(lb)} lb${unitW()==="lb"?"":` (${f1(lb/2.20462)}kg)`} from your weight trend: <b>${TGD.T.p}g protein</b> and <b>${TGD.T.f}g fat</b> a day. `)+`Just enter calories and carbs fill the rest.`:"Your own numbers: change calories, protein or fat and carbs fill the gap. Change carbs and calories follow."):"Log your weight on Today to use the 1g/lb formula. Until then, set your own numbers."}</p>
   ${["T","R"].map(t=>`<div class="tgb"><h3>${PLAN[t].label}</h3><div class="tgrow">${[["kcal","Calories"],["p","Protein g"],["c","Carbs g"],["f","Fat g"]].map(([f,n])=>`<label class="note">${n}<input inputmode="numeric" data-tg="${t}:${f}" value="${TGD[t][f]}" ${rule&&f!=="kcal"?"readonly class=\"tgro\"":""}></label>`).join("")}</div>
   <details class="fold sub"><summary class="note" style="cursor:pointer">What my meals add up to</summary><div class="tablewrap"><table><thead><tr><th>Day plan</th><th class="n">kcal</th><th class="n">P</th><th class="n">C</th><th class="n">F</th></tr></thead><tbody>${sum(t)}</tbody></table></div></details></div>`).join("")}
   ${weekTotalsHTML()}
@@ -3913,7 +3916,7 @@ function fitCarbs(meals,t,targetKcal){const done=new Set();
 async function tgSave(fit){const g=window.TGD;
   for(const t of ["T","R"]){const x=g[t];if(!(x.kcal>=1200&&x.kcal<=7000&&x.p>=0&&x.c>=0&&x.f>=0)){$("tg-msg").textContent="Check the numbers: calories should be between 1,200 and 7,000.";return}}
   const lb=bodyLb();if(g.rule&&lb)["T","R"].forEach(t=>Object.assign(g[t],macrosFor(g[t].kcal,lb)));
-  const P=planDoc();P.targets={T:{kcal:+g.T.kcal,p:+g.T.p,c:+g.T.c,f:+g.T.f},R:{kcal:+g.R.kcal,p:+g.R.p,c:+g.R.c,f:+g.R.f}};P.macroRule=!!g.rule;if(fit)P.fitted=true;
+  const P=planDoc();P.targets={T:{kcal:+g.T.kcal,p:+g.T.p,c:+g.T.c,f:+g.T.f},R:{kcal:+g.R.kcal,p:+g.R.p,c:+g.R.c,f:+g.R.f}};P.macroRule=!!g.rule;P.macroSet=macroSet();if(fit)P.fitted=true;
   D.plan=P;applyPlan();
   if(fit)fitPlanAll();
   await savePlan();window.TGD=null;renderTargets();
@@ -4750,7 +4753,10 @@ function fitProtein(meals,t,targetP){const done=new Set();
 /* Macro rule: protein 1g per lb of body weight, fat 0.3g per lb, carbs fill the rest of the calories */
 function bodyLb(){let w=null;try{w=weightTrend().cur}catch(e){}if(w==null){const c=[...D.checkins].filter(c=>num(c.weight)!=null).sort((a,b)=>a.date<b.date?1:-1)[0];w=c?num(c.weight):num(SETUP.startWeight)}
   if(!(w>0))return null;return unitW()==="lb"?w:w*2.20462}
-function macrosFor(kcal,lb){const p=Math.round(lb),f=Math.round(lb*0.3),c=Math.max(0,Math.round((kcal-4*p-9*f)/4));return {kcal:Math.round(kcal),p,c,f}}
+/* How protein and fat are set: per lb of body weight (default 1g and 0.3g) or as a % of the day's calories (both the same way). */
+const MSET_DEF={mode:"lb",lb:{p:1,f:0.3},pct:{p:25,f:22.5}};
+function macroSet(){const m=(window.TGD&&TGD.mset)||planDoc().macroSet||{};return {mode:m.mode==="pct"?"pct":"lb",lb:{...MSET_DEF.lb,...(m.lb||{})},pct:{...MSET_DEF.pct,...(m.pct||{})}}}
+function macrosFor(kcal,lb){const m=macroSet(),pct=m.mode==="pct",p=Math.round(pct?kcal*m.pct.p/100/4:lb*m.lb.p),f=Math.round(pct?kcal*m.pct.f/100/9:lb*m.lb.f),c=Math.max(0,Math.round((kcal-4*p-9*f)/4));return {kcal:Math.round(kcal),p,c,f}}
 const macroRuleOn=()=>planDoc().macroRule!==false;
 /* Fit every day plan to its targets. Each day plan is solved on its own: protein foods scale together towards protein, fat foods (oil, nuts, butter)
    towards fat, carb foods (rice, potatoes, oats, bread, fruit) towards carbs, within sensible limits. A meal used on several kinds of day stays one
@@ -4853,6 +4859,11 @@ async function tgSaveProtein(){const g=window.TGD;if(!g)return;const P=planDoc()
   meals={...P.meals};["T","R"].forEach(t=>fitCarbs(meals,t,PLAN[t].kcal));P.meals=meals;D.plan=P;await savePlan();window.TGD=null;renderTargets();
   $("tg-msg").textContent="Saved. Protein portions (chicken, mince, skyr, whey) were trimmed towards your protein target, and carbs were then fitted to your calories. Check the table to see each day."}
 document.addEventListener("click",e=>{if(e.target.closest("#tg-fitp"))tgSaveProtein()});
+document.addEventListener("change",e=>{const id=e.target.id;if(!window.TGD||!["tg-mode","tg-pp","tg-fp"].includes(id))return;const m=macroSet();
+  if(id==="tg-mode"){m.mode=e.target.value==="pct"?"pct":"lb";if(m.mode==="pct"&&!(planDoc().macroSet&&planDoc().macroSet.mode==="pct")){const T=TGD.T,r5=x=>Math.round(x*2)/2;if(T.kcal>0){m.pct.p=r5(T.p*4/T.kcal*100);m.pct.f=r5(T.f*9/T.kcal*100)}}}
+  else{const v=parseFloat(String(e.target.value).replace(",",".")),k=id==="tg-pp"?"p":"f",lim=m.mode==="pct"?(k==="p"?[10,45]:[15,45]):(k==="p"?[0.5,1.5]:[0.2,0.6]);
+    if(v>0)m[m.mode][k]=Math.min(lim[1],Math.max(lim[0],v))}
+  TGD.mset=m;const lb=bodyLb();if(TGD.rule&&lb)["T","R"].forEach(t=>Object.assign(TGD[t],macrosFor(TGD[t].kcal,lb)));renderTargets()});
 document.addEventListener("change",e=>{if(e.target.id!=="tg-rule"||!window.TGD)return;TGD.rule=e.target.checked;const lb=bodyLb();if(TGD.rule&&lb)["T","R"].forEach(t=>Object.assign(TGD[t],macrosFor(TGD[t].kcal,lb)));renderTargets()});
 
 /* ================= barcode on Today: log a packaged food ================= */
