@@ -2755,7 +2755,6 @@ function previewHTML(title){
   const sets=t.ex.reduce((a,e)=>a+targets(e.groups).length,0);
   return `<div class="pv"><div class="row between"><div><b class="pv-t">${esc(t.title)}</b><span class="note">${t.ex.length} exercises · ${sets} sets${last?` · last done ${niceLong(last.date)}`:""}</span></div></div>
   ${lastSumHTML(t.title)}
-  ${wnGet(wnKey(t.title))?`<span class="pvnote"><b>Your note:</b> ${esc(wnGet(wnKey(t.title)))}</span>`:""}
   ${(()=>{const m={};t.ex.forEach(e=>{const i=exInfo(swapFor(e.name)||e.name);if(!i)return;const g=GEN_OF[i.p]||i.p;m[g]=(m[g]||0)+targets(e.groups).length});const ks=GEN_ORDER.filter(g=>m[g]).concat(Object.keys(m).filter(g=>!GEN_ORDER.includes(g)));
     return ks.length?`<div class="pvmus" aria-label="Sets per muscle in this workout"><span class="note">Sets per muscle (main muscle only)</span><div class="row">${ks.map(g=>`<span class="mchip">${esc(g)} <b>${m[g]}</b></span>`).join("")}</div></div>`:""})()}
   <ol class="pv-list">${t.ex.map(e=>{const rep=swapFor(e.name),name=rep||e.name,ls=lastSession(name),top=ls&&ls.sets.reduce((m,s)=>!m||e1rm(s.kg,s.reps)>e1rm(m.kg,m.reps)?s:m,null);
@@ -2866,7 +2865,6 @@ function renderLive(){try{updWBack()}catch(e){}
   const opts=knownExercises().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
   $("w-live").innerHTML=`<div class="whead"><span class="toast sstoast" id="w-ss-toast" aria-live="polite"></span><div><b>${esc(W.title)}</b>${gymsOn()&&W.gym?`<button type="button" class="wgym" id="w-gym" aria-label="Gym: ${esc(gymName(W.gym))}. Change gym">at ${esc(gymName(W.gym))} ▾</button>`:""}${W.date&&W.date!==TODAY?`<span class="wdate">for ${esc(niceLong(W.date))}</span>`:""}<span class="mono" id="w-clock">${mmss((Date.now()-W.start)/1000)}</span><span class="mono"> · ${done}/${tot} sets</span></div><div class="row"><button class="btn small ghost" id="w-cancel">Discard</button><button class="btn small" id="w-finish">Finish</button></div></div>
   ${lastSummary(W.title)?`<div class="card">${lastSumHTML(W.title)}</div>`:""}
-  <div class="card"><label class="field">Notes for ${esc(W.title)} (kept and shown every time)<textarea class="wnote" rows="2" maxlength="400" data-wn="${esc(wnKey(W.title))}" placeholder="e.g. Start with the lat pulldown if the row is busy">${esc(wnGet(wnKey(W.title)))}</textarea></label></div>
   ${W.exercises.map((ex,ei)=>{const last=lastSession(ex.name),h=hintFor(ex),best=bestE1(ex.name);
     const g=groupOf(ex),alts=g?ALTG[g].x.filter(a=>norm(a[0])!==norm(ex.name)):[],orig=ex.from||ex.name;
     const ai=AI_ALTS[ei]||[];
@@ -3672,7 +3670,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="28 Dec 2026 (c)";
+const APP_VERSION="28 Dec 2026 (d)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
