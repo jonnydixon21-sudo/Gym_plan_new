@@ -8,14 +8,14 @@ await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(1000);co
 await p.evaluate(async()=>{const P=planDoc();P.meals={...P.meals,
   t_cr_a:{m:"Test chicken rice",items:[["chicken",200],["basmati",60]]},t_cr_b:{m:"Test chicken rice",items:[["chicken",250],["basmati",80]]},t_cr_c:{m:"Test chicken rice",items:[["chicken",200],["basmati",60]]}};
   P.sched={...P.sched};[["day:T","t_cr_a"],["day:R","t_cr_c"],["off:T","t_cr_b"],["off:R","t_cr_a"]].forEach(([k,id])=>{const [s,t]=k.split(":"),sc=SCHED[s][t];P.sched[k]={rows:[...dcl(sc.rows),["23:00",id]],sum:sc.sum,note:sc.note||"",wake:WAKE[s][t]}});
-  delete P.oneMeal;D.plan=P;await savePlan()});
+  P.oneMeal=false;D.plan=P;await savePlan()});
 const snap=()=>p.evaluate(()=>{const r={};SLOTS.forEach(([s])=>["T","R"].forEach(t=>{r[s+t]=SCHED[s][t].rows.filter(x=>MEALS[x[1]]).map(x=>x[0]+" "+MEALS[x[1]].m+" "+MEALS[x[1]].items.map(i=>i[0]+i[1]).join(","))}));return r});
 const count=()=>p.evaluate(()=>Object.values(D.plan.meals).filter(m=>m.m==="Test chicken rice").length);
-ok('off by default in the main app',!(await p.evaluate(()=>oneMealOn())));
+ok('on by default in the main app',await p.evaluate(()=>{const o=D.plan.oneMeal;delete D.plan.oneMeal;const r=oneMealOn();D.plan.oneMeal=o;return r}));
 ok('copies kept while off',await count()===3,await count());
 const before=await snap();
 await p.evaluate(()=>show('nutrition','meals'));await p.waitForTimeout(300);
-ok('switch hidden in the main copy',!(await p.$('#om-on')));
+ok('switch shown in the main copy, off',await p.$eval('#om-on',e=>!e.checked).catch(()=>false));
 await p.evaluate(async()=>{const P=planDoc();P.oneMeal=true;D.plan=P;await savePlan()});await p.waitForTimeout(600);
 ok('one saved copy',await count()===1,await count());
 const after=await snap();ok('every day plan eats exactly the same',JSON.stringify(before)===JSON.stringify(after));

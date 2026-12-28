@@ -3670,7 +3670,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="28 Dec 2026 (a)";
+const APP_VERSION="28 Dec 2026 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -3742,7 +3742,7 @@ function syncMeal(m){IM[m.id]=m.items.map(([k,a])=>macroFor(k,a));const t=IM[m.i
 /* One copy of each meal: per-day portions are kept with that day plan (P.por) instead of as extra saved meals.
    At run time each overridden row gets a hidden variant (MEALS[vid].of = the meal), so Today, shopping and totals work as before. */
 var VARIANT={};
-const oneMealOn=()=>{const P=D.plan||{};return P.oneMeal===undefined?IS_TRIAL:!!P.oneMeal};
+const oneMealOn=()=>{const P=D.plan||{};return P.oneMeal===undefined?true:!!P.oneMeal};
 function compactPlan(P){
   const del=new Set(P.deleted||[]),bm={};[...BASE.T,...BASE.R].forEach(m=>{if(!del.has(m.id))bm[m.id]=m});P.meals=P.meals||{};
   const meal=id=>P.meals[id]||bm[id]||null,por=P.por=P.por||{},alias=P.alias=P.alias||{};
@@ -4805,18 +4805,35 @@ function fitPlanAll(){let P=planDoc();const plans=[];
   FIT_BIG=plans.filter(pl=>pl.big).map(pl=>{const n=(SLOTS.find(x=>x[0]===pl.s)||[])[1]||pl.s;return `${n} ${pl.t==="T"?"training":"rest"} (${pl.rows.length} meals)`});
   /* 2. meals shared between day plans: keep one version where the portions agree (within about 6%), otherwise one version per group of days */
   const uses={};plans.forEach((pl,pi)=>pl.rows.forEach(({r},ri)=>{(uses[r[1]]=uses[r[1]]||[]).push({pi,ri})}));
-  const meals={...P.meals},sched={...(P.sched||{})},newRows={};
   const vec=(pi,ri)=>plans[pi].its.filter(x=>x.ri===ri);
+  if(oneMealOn()){fitOneCopy(P,plans,vec);return}
+  const meals={...P.meals},sched={...(P.sched||{})},newRows={};
   const close=(a,b)=>a.length===b.length&&a.every((x,q)=>Math.abs(x.amt-b[q].amt)<=0.06*Math.max(x.amt,b[q].amt)+2);
   Object.entries(uses).forEach(([id,us])=>{if(!us.some(u=>vec(u.pi,u.ri).length))return;
     const groups=[];us.forEach(u=>{const v=vec(u.pi,u.ri),g=groups.find(g=>close(g.v,v));if(g){g.us.push(u)}else groups.push({v,us:[u]})});
     groups.forEach((g,gi)=>{const items=dcl(MEALS[id].items);g.v.forEach((x,q)=>{const avg=g.us.reduce((s,u)=>s+vec(u.pi,u.ri)[q].amt,0)/g.us.length,step=x.k==="oil"?1:x.k==="pot"||x.a>=300?10:5,na=Math.max(step,Math.round(avg/step)*step);
         items[x.i]=[x.k,na,autoLabel(x.k,na)].filter((q2,j)=>j<2||q2!==undefined)});
       const pl0=plans[g.us[0].pi],nid=gi===0?id:(id.replace(/_[a-z0-9]+[TR]$/,"")+"_"+pl0.s+pl0.t).replace(/[^A-Za-z0-9_]/g,"");
-      meals[nid]={...(P.meals[id]||{}),m:MEALS[id].m,items,...(MEALS[id].solo?{solo:true}:{})};if(nid!==id)items.forEach((_,i)=>{if(P.fitBase&&P.fitBase[id+":"+i]!=null&&P.fitBase[nid+":"+i]==null)P.fitBase[nid+":"+i]=P.fitBase[id+":"+i]});
+      meals[nid]={...(P.meals[id]||{}),m:MEALS[id].m,items,...(MEALS[id].solo?{solo:true}:{})};if(P.deleted)P.deleted=P.deleted.filter(x=>x!==nid);if(nid!==id)items.forEach((_,i)=>{if(P.fitBase&&P.fitBase[id+":"+i]!=null&&P.fitBase[nid+":"+i]==null)P.fitBase[nid+":"+i]=P.fitBase[id+":"+i]});
       if(nid!==id)g.us.forEach(u=>{const pl=plans[u.pi],key=pl.s+":"+pl.t;(newRows[key]=newRows[key]||{pl,map:{}}).map[pl.rows[u.ri].ri]=nid})})});
   Object.values(newRows).forEach(({pl,map})=>{const sc=SCHED[pl.s][pl.t];sched[pl.s+":"+pl.t]={rows:sc.rows.map((r,ri)=>{const nr=dcl(r);if(map[ri])nr[1]=map[ri];return nr}),sum:sc.sum,note:sc.note||"",wake:WAKE[pl.s][pl.t]}});
   P.meals=meals;P.sched=sched;D.plan=P;applyPlan()}
+/* One copy of each meal: fitting changes the saved meal itself (to the portions most days want),
+   and any day that needs a different amount keeps it as that day's portion. No extra meals are saved. */
+function fitOneCopy(P,plans,vec){const meals={...P.meals},por={...(P.por||{})},byB={};
+  const stepOf=(k,a)=>k==="oil"?1:k==="pot"||a>=300?10:5;
+  plans.forEach((pl,pi)=>{const occ={};pl.rows.forEach(({r},fi)=>{const m=MEALS[r[1]];if(!m)return;const b=m.of||r[1];if(!MEALS[b])return;const n=(occ[b]=(occ[b]||0)+1);
+    const v=vec(pi,fi);if(!v.length)return;const items=dcl(m.items).map(it=>it.slice(0,2));v.forEach(x=>{const st=stepOf(x.k,x.a);items[x.i]=[x.k,Math.max(st,Math.round(x.amt/st)*st)]});
+    (byB[b]=byB[b]||[]).push({key:pl.s+":"+pl.t,pk:b+(n>1?"#"+n:""),items})})});
+  const sameIt=(a,b)=>a.length===b.length&&a.every((x,i)=>x[0]===b[i][0]&&+x[1]===+b[i][1]);
+  Object.entries(byB).forEach(([b,us])=>{const cnt={};us.forEach(u=>{const k=JSON.stringify(u.items);cnt[k]=(cnt[k]||0)+1});
+    const top=JSON.parse(Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0]),bm=MEALS[b];
+    meals[b]={...(P.meals[b]||{}),m:bm.m,items:top.map(([k,a])=>[k,a,autoLabel(k,a)].filter((q,j)=>j<2||q!==undefined)),...(bm.solo?{solo:true}:{})};
+    const keys=top.map(x=>x[0]),flat=new Set(keys).size===keys.length;
+    us.forEach(u=>{const o={...(por[u.key]||{})};if(sameIt(u.items,top))delete o[u.pk];
+      else o[u.pk]=flat&&u.items.length===top.length&&u.items.every((x,i)=>x[0]===keys[i])?{amt:Object.fromEntries(u.items.map(x=>[x[0],+x[1]]))}:{items:u.items};
+      if(Object.keys(o).length)por[u.key]=o;else delete por[u.key]})});
+  P.meals=meals;P.por=por;D.plan=P;applyPlan()}
 /* After you change a meal, nudge the portions in the other meals on the same days so each day stays on its targets.
    It never makes new versions of meals: a meal shared with other days takes a middle path that keeps those days close too. */
 function rebalanceMeals(lock){const L_=new Set(lock),plans=[];
@@ -4841,7 +4858,7 @@ function rebalanceMeals(lock){const L_=new Set(lock),plans=[];
 /* Meals tab: auto-adjust switch and a one-tap fit */
 function renderAutoAdj(){const el=$("autoadj");if(!el)return;const on=planDoc().autoAdjust!==false;
   el.innerHTML=`<label class="chkline"><input type="checkbox" id="aa-on" ${on?"checked":""}> <span><b>Auto-adjust portions</b><small class="note">When you change a meal, the other meals on those days resize so each day stays on your targets.</small></span></label>
-  ${IS_TRIAL||planDoc().oneMeal!==undefined?`<label class="chkline"><input type="checkbox" id="om-on" ${oneMealOn()?"checked":""}> <span><b>One copy of each meal</b><small class="note">Fitting changes portions for each day without saving extra copies of the meal.</small></span></label>`:""}
+  <label class="chkline"><input type="checkbox" id="om-on" ${oneMealOn()?"checked":""}> <span><b>One copy of each meal</b><small class="note">Fitting changes portions for each day without saving extra copies of the meal.</small></span></label>
   <div class="row"><button class="btn small" type="button" id="aa-fit">Fit all my meals to my targets now</button><span class="note">${PLAN.T.kcal.toLocaleString("en-GB")} kcal · ${PLAN.T.p}P ${PLAN.T.c}C ${PLAN.T.f}F · change targets under Targets</span></div>`}
 document.addEventListener("change",async e=>{if(e.target.id!=="om-on")return;const P=planDoc();P.oneMeal=e.target.checked;D.plan=P;await savePlan();gToast(e.target.checked?"One copy of each meal: extra versions are folded into each day's portions.":"Fitting can make separate versions of a meal again.",4000)});
 document.addEventListener("change",async e=>{if(e.target.id!=="aa-on")return;const P=planDoc();P.autoAdjust=e.target.checked;D.plan=P;if(db){try{await db.doc("prefs/plan").set(D.plan)}catch(err){}}gToast(e.target.checked?"Auto-adjust is on: changing a meal resizes the others on those days.":"Auto-adjust is off: changing a meal only changes that meal.",4000)});
