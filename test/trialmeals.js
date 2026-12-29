@@ -5,7 +5,7 @@ const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.messag
 await p.goto('http://localhost:8795/index.html');await p.waitForTimeout(1500);
 await p.fill('#su-name','Defty');await p.click('#su-next');await p.waitForTimeout(100);await p.click('#su-skip');await p.waitForTimeout(100);
 await p.click('[data-suc="split:fb"]');await p.click('#su-next');await p.click('[data-suc="rota:mf"]');await p.click('#su-next');await p.waitForTimeout(100);
-await p.click('#su-skip');await p.waitForTimeout(2500);
+for(let k=0;k<3;k++){await p.click('#su-skip');await p.waitForTimeout(150)}await p.waitForTimeout(2500);
 ok('new trial user gets starter meals',await p.evaluate(()=>!rowsFor(dayInfo(TODAY)).some(r=>BASE_IDS.has(r[1])&&MEALS[r[1]])));
 // simulate an old trial user: plan with the owner's meals, their own meal, own targets
 await p.evaluate(async()=>{D.plan={targets:{T:{kcal:2700,p:180,c:300,f:70},R:{kcal:2700,p:180,c:300,f:70}},meals:{xmine:{m:"My protein oats",items:[["oats",80],["whey",30]]}}};await db.doc('prefs/plan').set(D.plan);delete L.trialMealsFixed;saveL()});
