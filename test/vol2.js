@@ -36,7 +36,7 @@ ok('targets range saved',await p.evaluate(()=>JSON.stringify(mRange('Upper back'
 await p.evaluate(()=>goTo('library'));await p.fill('#lib-q','hammer');await p.waitForTimeout(150);await p.click('[data-libedit="hammer curl"]');await p.click('[data-libs="Lats"]');await p.waitForTimeout(100);
 await p.selectOption('[data-libw="Lats"]','0.25');await p.click('#lib-save');await p.waitForTimeout(300);
 ok('per-exercise weighting saved',await p.evaluate(()=>exInfo('Hammer curl').w.Lats===0.25),await p.evaluate(()=>JSON.stringify(exInfo('Hammer curl'))));
-ok('library shows weights',/Also: Lats 0.25/.test(await p.$eval('#lib-list',e=>e.innerText)));
+ok('library shows weights',/Also:[^\n]*Lats 0.25/.test(await p.$eval('#lib-list',e=>e.innerText)));
 // body map traps
 await p.evaluate(()=>goTo('gym'));ok('upper back and lats on body map',await p.$$eval('[data-m="Upper back"]',e=>e.length)>=2&&await p.$$eval('[data-m="Lats"]',e=>e.length)>=2);
 // goals

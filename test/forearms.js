@@ -1,0 +1,22 @@
+// Forearms is its own muscle group: wrist curls, reverse curls, carries and hangs count to it; hammer curls count half.
+const { chromium } = require('playwright');
+let fails=0;const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS':'FAIL')+' '+n+(x!==undefined?' -> '+x:''))};
+const SH=(process.env.SHOTS||'/tmp/gym-shots/');const URL=process.env.URL||'http://localhost:8791/index.html';
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2})).newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto(URL);await p.waitForTimeout(1000);
+await p.evaluate(async()=>{await db.doc("workouts/t-f1").set({date:addDays(TODAY,-1),title:"Arms",exercises:[{name:"Barbell wrist curl",sets:[{kg:20,reps:15},{kg:20,reps:15}]},{name:"Hammer curl",sets:[{kg:14,reps:10},{kg:14,reps:10}]},{name:"Close grip bench press",sets:[{kg:60,reps:8}]}]})});
+await p.reload();await p.waitForTimeout(1200);
+const P=n=>p.evaluate(n=>{const i=exInfo(n);return i?i.p+' ['+(i.s||[]).join(', ')+']':'none'},n);
+ok('Forearms is a muscle group',await p.evaluate(()=>MGROUPS.includes('Forearms')&&MGROUPS.indexOf('Forearms')===MGROUPS.indexOf('Triceps')+1));
+for(const [n,want] of [["Barbell wrist curl","Forearms"],["Reverse wrist curl","Forearms"],["EZ reverse curl","Forearms"],["Farmer's carry","Forearms"],["Dead hang","Forearms"],["Zottman curl","Forearms"]])ok(n+' -> '+want,(await P(n)).startsWith(want),await P(n));
+ok('hammer curl still Biceps, also works Forearms',(await P('Hammer curl'))==='Biceps [Forearms]',await P('Hammer curl'));
+ok('grip words don\'t count as forearms',!(await P('Close grip bench press')).startsWith('Forearms')&&!(await P('Neutral grip pulldown')).startsWith('Forearms')&&!(await P('Romanian deadlift')).startsWith('Forearms'),(await P('Close grip bench press'))+' / '+(await P('Neutral grip pulldown')));
+const v=await p.evaluate(()=>{const g=volumeIn(addDays(TODAY,-6),TODAY).g.Forearms;return g?{d:g.d,ie:g.ie}:null});
+ok('sets counted: 2 direct + hammer ½ each',v&&v.d===2&&v.ie===1,JSON.stringify(v));
+await p.evaluate(()=>goTo('progress','recent'));await p.waitForTimeout(400);
+const rows=await p.$$eval('#wk-body .wkm',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')));
+ok('Recent training shows Forearms',rows.some(r=>/^Forearms/.test(r)),JSON.stringify(rows));
+await p.screenshot({path:SH+'forearms.png',fullPage:true});
+ok('body map has forearms',await p.evaluate(()=>!!document.querySelector('[data-m="Forearms"]'))||await p.evaluate(()=>{goTo('progress','lifts');return true}).then(()=>p.waitForTimeout(300)).then(()=>p.evaluate(()=>!!document.querySelector('[data-m="Forearms"]'))));
+console.log('errors:',JSON.stringify(errs));console.log('FAILS',fails);await b.close();process.exit(fails||errs.length?1:0)})();

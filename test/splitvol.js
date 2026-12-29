@@ -8,7 +8,7 @@ await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(1000);co
 await p.evaluate(()=>goTo('training','gym'));await p.waitForTimeout(400);
 const pos=await p.evaluate(()=>{const a=document.getElementById('split-card'),b=document.getElementById('splitvol-card');return !!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)&&!b.hidden});ok('card under the split',pos);
 const V=await p.evaluate(()=>{const v=splitVolume();return {N:v.N,perWeek:v.perWeek,groups:Object.keys(v.m),back:v.m.Back,unk:v.unk,order:ORDER}});console.log('   ',JSON.stringify({N:V.N,perWeek:V.perWeek,groups:V.groups,unk:V.unk,order:V.order}));
-ok('generic groups only',V.groups.every(g=>["Chest","Back","Shoulders","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Adductors","Core"].includes(g)),V.groups.join());
+ok('generic groups only',V.groups.every(g=>["Chest","Back","Shoulders","Biceps","Triceps","Forearms","Quads","Hamstrings","Glutes","Calves","Adductors","Core"].includes(g)),V.groups.join());
 ok('8-day cycle -> per week',Math.abs(V.perWeek-7*7/8)<0.01||V.perWeek>0,String(V.perWeek));
 // independent check of Back direct sets
 const chk=await p.evaluate(()=>{let d=0;ORDER.forEach(t=>tplOf(t).ex.forEach(e=>{const i=exInfo(swapFor(e.name)||e.name);if(i&&(i.p==='Lats'||i.p==='Upper back'))d+=e.groups.reduce((a,g)=>a+ +g[0],0)}));return {d,got:splitVolume().m.Back.d}});
