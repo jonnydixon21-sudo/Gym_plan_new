@@ -469,7 +469,7 @@ textarea.wnote{min-height:0;height:64px;resize:vertical}
 .svbar i.good{background:var(--good);opacity:1}.svbar i.warn{background:#d9a03a;opacity:1}.svbar i.bad{background:#d9534f;opacity:1}
 .svbar em{position:absolute;top:0;bottom:0;border-left:2px solid var(--ink);border-right:2px solid var(--ink);opacity:.35}
 .svfrom{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted)}.svfrom b{color:var(--ink)}.svfrom i{font-style:normal;font-size:.72rem;opacity:.8}
-#pf-body{display:grid;gap:12px}#pf-body label.note,.setup label.note{display:grid;gap:4px}.setup small.surec{color:var(--good,#2f9e5b);font-weight:600}.setup .sudt{display:grid;gap:10px}.setup h3{margin:4px 0 0}#pf-body input,.setup input:not([type=checkbox]){font:inherit;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);width:100%;min-width:0}
+#pf-body{display:grid;gap:12px}#pf-body label.note,.setup label.note{display:grid;gap:4px}#view-settings>h2.setgrp{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:14px 6px -6px;font-family:inherit;font-weight:700}#view-settings>h2.setgrp:first-child{margin-top:2px}.setup small.surec{color:var(--good,#2f9e5b);font-weight:600}.setup .sudt{display:grid;gap:10px}.setup h3{margin:4px 0 0}#pf-body input,.setup input:not([type=checkbox]){font:inherit;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);width:100%;min-width:0}
 .warnline{color:#c98a1b}
 .setup{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:max(24px,env(safe-area-inset-top)) 16px 40px;display:flex;justify-content:center;align-items:flex-start}
 .setup-card{width:100%;max-width:520px;background:var(--surface);border-radius:18px;padding:20px;display:grid;gap:16px;margin-top:4vh}.setup-card h2{margin:0;font-size:1.5rem}
@@ -1221,26 +1221,30 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
   <div class="view" id="pane-targets" hidden></div>
   <div class="view" id="pane-rundays" hidden></div>
   <section class="view" id="view-settings" hidden>
+    <h2 class="setgrp">You</h2>
     <div class="card" id="pf-card"><h2>Profile</h2><div id="pf-body"></div></div>
+    <h2 class="setgrp">Look and feel</h2>
     <div class="card">
       <h2>Display</h2>
       <h3>Zoom</h3>
       <p class="note">Makes everything bigger or smaller on every screen.</p>
       <div class="row" id="zoom-chips"><button class="chip trialonly" data-z="0.75" hidden>75%</button><button class="chip trialonly" data-z="0.8" hidden>80%</button><button class="chip" data-z="0.9">90%</button><button class="chip" data-z="1">100%</button><button class="chip" data-z="1.1">110%</button><button class="chip" data-z="1.25">125%</button><button class="chip" data-z="1.4">140%</button></div>
       <div class="trialonly" style="display:grid;gap:12px" hidden><h3>Heading style</h3>
-      <div class="row" id="hf-chips"><button class="chip" data-hf="sport">Sport</button><button class="chip" data-hf="standard">Standard</button></div>
-      <h3>Workouts</h3>
-      <label class="chkline"><input type="checkbox" id="simplew-on"> <span>Simple workout screen<small class="note" style="display:block">Hides the rest time picker, the RIR (reps left) column and Failed / Spotted / Cheat. Your rest timer still runs.</small></span></label>
-      <h3>Calories burned</h3>
-      <label class="chkline"><input type="checkbox" id="burn-on"> <span>Track calories burned<small class="note" style="display:block">A box in Daily log for your watch's total, plus eaten vs burned on Progress.</small></span></label></div>
+      <div class="row" id="hf-chips"><button class="chip" data-hf="sport">Sport</button><button class="chip" data-hf="standard">Standard</button></div></div>
       <h3>Background</h3>
       <div class="row" id="th-chips"><button class="chip" data-th="">Match phone</button><button class="chip" data-th="light">Light</button><button class="chip" data-th="dark">Dark</button></div>
       <h3>Button colour</h3>
       <div class="row" id="ac-chips"><button class="sw" data-ac="" style="--sw:#6b6c70" aria-label="Graphite" title="Graphite"></button><button class="sw" data-ac="green" style="--sw:#2f9e5b" aria-label="Green" title="Green"></button><button class="sw" data-ac="blue" style="--sw:#2f74d6" aria-label="Blue" title="Blue"></button><button class="sw" data-ac="teal" style="--sw:#16918e" aria-label="Teal" title="Teal"></button><button class="sw" data-ac="purple" style="--sw:#7a55d6" aria-label="Purple" title="Purple"></button><button class="sw" data-ac="orange" style="--sw:#d9741c" aria-label="Orange" title="Orange"></button><button class="sw" data-ac="red" style="--sw:#d6453b" aria-label="Red" title="Red"></button><button class="sw" data-ac="pink" style="--sw:#d6438d" aria-label="Pink" title="Pink"></button></div>
       <p class="note" id="ac-name"></p>
-      <h3>Workouts</h3>
+    </div>
+    <h2 class="setgrp">Workouts</h2>
+    <div class="card">
+      <h2>During a workout</h2>
       <label class="chkline"><input type="checkbox" id="ka-on"> Keep the screen on during a workout, so the rest timer can beep and flash when it ends</label>
       <label class="field" for="rest-def">Rest between sets<select id="rest-def"><option value="60">1 min</option><option value="90">90 sec</option><option value="120">2 min (recommended)</option><option value="150">2 min 30</option><option value="180">3 min</option><option value="240">4 min</option></select><small class="note">Used for every exercise unless you pick a different rest for it during a workout.</small></label>
+      <div class="trialonly" hidden>
+      <label class="chkline"><input type="checkbox" id="simplew-on"> <span>Simple workout screen<small class="note" style="display:block">Hides the rest time picker, the RIR (reps left) column and Failed / Spotted / Cheat. Your rest timer still runs.</small></span></label>
+      </div>
     </div>
     <div class="card" id="ntfy-card">
       <h2>Rest alerts on your phone and watch</h2>
@@ -1250,26 +1254,11 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
       <h2>Gyms</h2>
       <div id="gym-body"></div>
     </div>
-    <div class="card" id="set-card">
-      <h2>Backup</h2>
-      <p class="note">Your data is only on this phone. A backup file saves everything (workouts, runs, weights, photos, plan edits). Save it to Files or iCloud Drive.</p>
-      <p class="note" id="bk-last"></p>
-      <div class="row"><button class="btn primary" id="bk-export">Back up now</button><button class="btn ghost" id="bk-restore">Restore from backup</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
-      <p class="note" id="bk-msg" aria-live="polite"></p>
-      <h3>Download for a spreadsheet</h3>
-      <p class="note">CSV files that open in Excel, Numbers or Google Sheets.</p>
-      <div class="row"><button class="btn small" type="button" data-csv="workouts">Workouts</button><button class="btn small" type="button" data-csv="weight">Weight and check-ins</button><button class="btn small" type="button" data-csv="measures">Measurements</button><button class="btn small" type="button" data-csv="runs">Runs</button><button class="btn small" type="button" data-csv="food">Daily food and activity</button></div>
-      <p class="note" id="csv-msg" aria-live="polite"></p>
-      <h3>Start again</h3>
-      <p class="note">Deletes everything this app has saved on this device (workouts, weights, meals, settings) and starts from the beginning. Make a backup first if you might want any of it.</p>
-      <div class="row"><button class="btn ghost small" type="button" id="wipe-btn">Delete everything on this device</button></div>
-    </div>
-    <details class="card fold" data-fold="sgimport"><summary><h2>Import from Setgraph</h2></summary>
-      <p class="note">In Setgraph, open a finished workout and tap Share. Choose Text, then Summary, then Copy, and paste it here. The date is today unless you change it.</p>
-      <label class="field" for="g-paste">Workout text<textarea id="g-paste" placeholder="Hack Squat • 5 rep 52.5 kg, 7 rep 45 kg&#10;Sl Leg Press • 2 sets: 8 rep 45 kg&#10;Strength Training • 42 min"></textarea></label>
-      <div class="row"><button class="btn primary" id="g-parse">Read workout</button><button class="btn" id="g-ai" hidden>Read it with Claude</button><span class="err" id="g-err" aria-live="polite"></span></div>
-      <div class="preview" id="g-preview" hidden></div>
-    </details>
+    <h2 class="setgrp">Food and your day</h2>
+    <div class="trialonly" hidden><div class="card">
+      <h2>Calories burned</h2>
+      <label class="chkline"><input type="checkbox" id="burn-on"> <span>Track calories burned<small class="note" style="display:block">A box in Daily log for your watch's total, plus eaten vs burned on Progress.</small></span></label>
+    </div></div>
     <div class="card">
       <h2>Night-shift helpers</h2>
       <label class="chkline"><input type="checkbox" id="nh-on"> On night shifts, add a "last caffeine" reminder to Today's plan (8 hours before your sleep after work), and a nap before your first night if your plan doesn't have one.</label>
@@ -1280,6 +1269,30 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
       <div class="row"><button class="btn" id="ics-btn">Add next 4 weeks to Calendar</button></div>
       <p class="note" id="ics-msg" aria-live="polite"></p>
     </div>
+    <h2 class="setgrp">Your data</h2>
+    <div class="card" id="set-card">
+      <h2>Backup</h2>
+      <p class="note">Your data is only on this phone. A backup file saves everything (workouts, runs, weights, photos, plan edits). Save it to Files or iCloud Drive.</p>
+      <p class="note" id="bk-last"></p>
+      <div class="row"><button class="btn primary" id="bk-export">Back up now</button><button class="btn ghost" id="bk-restore">Restore from backup</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+      <p class="note" id="bk-msg" aria-live="polite"></p>
+      <h3>Download for a spreadsheet</h3>
+      <p class="note">CSV files that open in Excel, Numbers or Google Sheets.</p>
+      <div class="row"><button class="btn small" type="button" data-csv="workouts">Workouts</button><button class="btn small" type="button" data-csv="weight">Weight and check-ins</button><button class="btn small" type="button" data-csv="measures">Measurements</button><button class="btn small" type="button" data-csv="runs">Runs</button><button class="btn small" type="button" data-csv="food">Daily food and activity</button></div>
+      <p class="note" id="csv-msg" aria-live="polite"></p>
+    </div>
+    <details class="card fold" data-fold="sgimport"><summary><h2>Import from Setgraph</h2></summary>
+      <p class="note">In Setgraph, open a finished workout and tap Share. Choose Text, then Summary, then Copy, and paste it here. The date is today unless you change it.</p>
+      <label class="field" for="g-paste">Workout text<textarea id="g-paste" placeholder="Hack Squat • 5 rep 52.5 kg, 7 rep 45 kg&#10;Sl Leg Press • 2 sets: 8 rep 45 kg&#10;Strength Training • 42 min"></textarea></label>
+      <div class="row"><button class="btn primary" id="g-parse">Read workout</button><button class="btn" id="g-ai" hidden>Read it with Claude</button><span class="err" id="g-err" aria-live="polite"></span></div>
+      <div class="preview" id="g-preview" hidden></div>
+    </details>
+    <div class="card">
+      <h2>Start again</h2>
+      <p class="note">Deletes everything this app has saved on this device (workouts, weights, meals, settings) and starts from the beginning. Make a backup first if you might want any of it.</p>
+      <div class="row"><button class="btn ghost small" type="button" id="wipe-btn">Delete everything on this device</button></div>
+    </div>
+    <h2 class="setgrp">App</h2>
     <div class="card">
       <h2>About this copy</h2>
       <p class="note mono" id="app-ver" style="white-space:pre-line"></p>
@@ -3677,7 +3690,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="30 Dec 2026 (a)";
+const APP_VERSION="30 Dec 2026 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4994,7 +5007,7 @@ function applyFolds(){const card=(pane,sel)=>{const el=$(pane);if(!el)return nul
   {const lf=foldWrap(card("view-library","#lib-list"),"library","Exercises"),vl=$("view-library"),g=$("view-gym");
     if(vl&&g){vl.classList.remove("view");vl.hidden=false;g.insertBefore(vl,$("w-live").nextSibling)}}
   foldWrap($("rota-card"),"rotacard","Day details",true,true);foldWrap($("days-ed"),"dayplans","Plan your days",true);
-  const st=$("view-settings");if(st)[...st.children].filter(c=>c.classList.contains("card")&&c.tagName==="DIV").forEach((c,i)=>{const h=c.querySelector("h2"),t=h?h.textContent:"Settings";foldWrap(c,"set-"+t.toLowerCase().replace(/[^a-z]+/g,"-"),t)});
+  const st=$("view-settings");if(st)[...st.querySelectorAll(":scope>.card,:scope>.trialonly>.card")].filter(c=>c.tagName==="DIV").forEach((c,i)=>{const h=c.querySelector("h2"),t=h?h.textContent:"Settings";foldWrap(c,"set-"+t.toLowerCase().replace(/[^a-z]+/g,"-"),t)});
   document.querySelectorAll("details.card.fold:not([data-fold])").forEach((d,i)=>{d.dataset.fold=d.id||("f"+i)});
   const rd=$("run-days")&&$("run-days").closest("details");if(rd){rd.classList.add("fold");rd.open=L.folds&&L.folds[rd.dataset.fold]!=null?!!L.folds[rd.dataset.fold]:true}}
 document.addEventListener("click",async e=>{if(!e.target.closest("#upd-btn"))return;$("upd-msg").textContent="Checking…";
