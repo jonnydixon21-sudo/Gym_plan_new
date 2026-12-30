@@ -21,6 +21,9 @@
   --accent:#3b3c3f; --accent-ink:#2e2f31; --on-accent:#f3f2ef; --accent-2:#b0afaa; --accent-soft:#dcdbd6;
   --rest:#46668a; --rest-soft:#dfe5ec; --good:#2e8a52; --good-soft:#d9ecdf; --on-good:#ffffff; --warn:#a26d12; --warn-soft:#f3e7cf; --weak:#a8493a; --weak-soft:#f1dfda; --tick:#a3a29e; color-scheme:light}
 
+:root{--gold:#e0b43a;--gold-soft:#3e3517;--on-gold:#241c00}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--gold:#9a6f00;--gold-soft:#f5e4a9;--on-gold:#fff}}
+:root[data-theme="light"]{--gold:#9a6f00;--gold-soft:#f5e4a9;--on-gold:#fff}
 :root[data-accent="green"]{--accent:#5fc487;--on-accent:#0f2417;--accent-ink:#7dd6a0;--accent-soft:#233b2c;--accent-2:#3d6b50}
 @media (prefers-color-scheme: light){:root[data-accent="green"]:not([data-theme="dark"]){--accent:#23824a;--on-accent:#ffffff;--accent-ink:#1c6b3c;--accent-soft:#d5ecdd;--accent-2:#8fc7a5}}
 :root[data-accent="green"][data-theme="light"]{--accent:#23824a;--on-accent:#ffffff;--accent-ink:#1c6b3c;--accent-soft:#d5ecdd;--accent-2:#8fc7a5}
@@ -474,7 +477,7 @@ textarea.wnote{min-height:0;height:64px;resize:vertical}
 .sudots{display:flex;gap:6px}.sudots i{flex:1;height:4px;border-radius:2px;background:var(--line)}.sudots i.on{background:var(--ink)}
 body.setup-open{overflow:hidden}
 .wu{background:var(--surface-2);border-radius:10px;padding:8px 12px;display:grid;gap:4px}.wu ol{margin:0;padding-left:20px;display:grid;gap:2px;color:var(--muted)}.wu p{margin:0}
-#pr-pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-140%);z-index:80;background:var(--good);color:#fff;border-radius:16px;padding:12px 22px;width:min(320px,90vw);display:grid;justify-items:center;gap:2px;box-shadow:0 12px 32px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;text-align:center;max-width:90vw}
+#pr-pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-140%);z-index:80;background:var(--gold);color:var(--on-gold);border-radius:16px;padding:12px 22px;width:min(320px,90vw);display:grid;justify-items:center;gap:2px;box-shadow:0 12px 32px rgba(0,0,0,.3);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;text-align:center;max-width:90vw}
 #pr-pop.show{transform:translate(-50%,0)}#pr-pop b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.02em}#pr-pop small{opacity:.75}
 .prlist{display:grid;gap:8px}.prrow{background:var(--surface-2);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
 .bkrem{background:var(--rest-soft);display:grid;gap:10px}.bkrem p{margin:4px 0 0}
@@ -534,7 +537,7 @@ body.dragging,body.dragging *{-webkit-user-select:none;user-select:none}
 
 .set.done .ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .set.done input{background:transparent;border-color:transparent}
-.set.pr .no::after{content:"PR";display:block;font-size:.6rem;color:var(--accent-ink)}
+.set.pr .no::after{content:"PB";display:block;font-size:.6rem;font-weight:700;color:var(--gold)}
 .restbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .wbackbar{pointer-events:none}.wback-in{pointer-events:auto;max-width:560px;width:100%;margin:0 auto;display:flex;align-items:center;gap:12px;background:var(--accent);color:var(--on-accent);border:0;border-radius:16px;padding:12px 14px;font:inherit;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 .wdot{width:10px;height:10px;border-radius:50%;background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.3);flex:none;animation:wpulse 1.6s ease-in-out infinite}@keyframes wpulse{50%{box-shadow:0 0 0 6px rgba(52,199,89,.12)}}
@@ -704,7 +707,8 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
 .pill.warn{background:var(--warn-soft)!important;color:var(--warn)!important}
 .set.done{background:var(--good-soft)}
 .set.done .ok{background:var(--good)!important;border-color:var(--good)!important;color:var(--on-good)!important}
-.set.pr .no::after{color:var(--good)}
+.set.pr .no::after{color:var(--gold)}
+.set.done.pr,.setx.done.pr{background:var(--gold-soft)!important}.set.done.pr .ok{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--on-gold)!important}
 .hint{background:var(--good-soft)}
 .hint.warn{background:var(--warn-soft)}
 
@@ -2864,9 +2868,11 @@ function renderLive(){try{updWBack()}catch(e){}
   renderStart();if(!W){$("w-live").innerHTML="";return}
   const done=W.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=W.exercises.reduce((a,e)=>a+e.sets.length,0);
   const opts=knownExercises().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  /* PB sets go gold: weighted sets that beat your best estimated 1RM, bodyweight sets that beat your most reps. Never the first time (nothing to beat). */
+  const LH=W.exercises.some(e=>e.sets.some(s=>s.done&&!(+s.kg>0)))?liftHistory():null;
   $("w-live").innerHTML=`<div class="whead"><span class="toast sstoast" id="w-ss-toast" aria-live="polite"></span><div><b>${esc(W.title)}</b>${gymsOn()&&W.gym?`<button type="button" class="wgym" id="w-gym" aria-label="Gym: ${esc(gymName(W.gym))}. Change gym">at ${esc(gymName(W.gym))} ▾</button>`:""}${W.date&&W.date!==TODAY?`<span class="wdate">for ${esc(niceLong(W.date))}</span>`:""}<span class="mono" id="w-clock">${mmss((Date.now()-W.start)/1000)}</span><span class="mono"> · ${done}/${tot} sets</span></div><div class="row"><button class="btn small ghost" id="w-cancel">Discard</button><button class="btn small" id="w-finish">Finish</button></div></div>
   ${lastSummary(W.title)?`<div class="card">${lastSumHTML(W.title)}</div>`:""}
-  ${W.exercises.map((ex,ei)=>{const last=lastSession(ex.name),h=hintFor(ex),best=bestE1(ex.name);
+  ${W.exercises.map((ex,ei)=>{const last=lastSession(ex.name),h=hintFor(ex),best=bestE1(ex.name),bwBest=(()=>{const hh=LH&&LH[exKey(ex.name,W.gym)];return hh&&hh.ss.some(x=>x.bw)?Math.max(...hh.ss.filter(x=>x.bw).map(x=>x.perf)):0})();
     const g=groupOf(ex),alts=g?ALTG[g].x.filter(a=>norm(a[0])!==norm(ex.name)):[],orig=ex.from||ex.name;
     const ai=AI_ALTS[ei]||[];
     const panel=SWAP_EX===ei?`<div class="exalts"><b>${g?`Alternatives · ${esc(ALTG[g].m)}`:"Alternatives"}</b>
@@ -2888,9 +2894,9 @@ function renderLive(){try{updWBack()}catch(e){}
     <input class="wnote" type="text" maxlength="200" data-wn="e:${esc(norm(ex.name))}" value="${esc(wnGet("e:"+norm(ex.name)))}" placeholder="Note for next time, e.g. increase weight by 0.5kg" aria-label="Note for ${esc(ex.name)}">
     ${ex.note?`<details><summary>Form cues</summary><p style="margin-top:6px">${esc(ex.note)}</p></details>`:""}
     <div class="sets"><div class="set hd"><span>Set</span><span class="tgt">Range</span><span>Previous</span><span style="text-align:center">kg</span><span style="text-align:center">Reps</span><span style="text-align:center">RIR</span><span style="text-align:center">Done</span></div>
-    ${ex.sets.map((s,si)=>{const p=last&&last.sets[si];const pr=s.done&&+s.kg>0&&best>0&&e1rm(+s.kg,+s.reps)>best+0.01;
+    ${ex.sets.map((s,si)=>{const p=last&&last.sets[si];const pr=s.done&&(+s.kg>0?best>0&&e1rm(+s.kg,+s.reps)>best+0.01:bwBest>0&&+s.reps>bwBest);
       return `<div class="set${s.done?" done":""}${pr?" pr":""}"><span class="no">${si+1}</span><span class="tgt" title="Rep range">${esc(s.target||"–")}</span><span class="prev" title="Last time${p&&p.rir!=null&&p.rir!==""?`, ${p.rir} reps in reserve`:""}">${p?(p.kg?`${p.kg}×${p.reps}`:`${p.reps} reps`)+(p.rir!=null&&p.rir!==""?`<small class="prir">RIR ${+p.rir===0.5?"½":+p.rir>=5?"5+":p.rir}</small>`:"")+(p.fail?" F":"")+(p.spot?" S":"")+(p.cheat?" C":""):"–"}</span><input inputmode="decimal" type="number" step="any" min="0" data-f="kg" data-ex="${ei}" data-s="${si}" value="${esc(s.kg)}"${s.auto?' class="autokg" title="Filled from last time"':""}${s.sug&&!s.done?` title="Suggested: ${esc(s.sugWhy||"")}. Type to change, or leave it to use this weight."`:""} placeholder="${s.sug&&!s.done?esc(s.sug):p?p.kg:""}" aria-label="Set ${si+1} kg"><input inputmode="numeric" type="number" min="0" data-f="reps" data-ex="${ei}" data-s="${si}" value="${esc(s.reps)}" placeholder="${repPh(ex,si,p)}" aria-label="Set ${si+1} reps"><select class="rir" data-f="rir" data-ex="${ei}" data-s="${si}" aria-label="Set ${si+1} reps in reserve">${["","0","0.5","1","2","3","4","5"].map(v=>`<option value="${v}" ${String(s.rir??"")===v?"selected":""}>${v===""?"–":v==="5"?"5+":v==="0.5"?"½":v}</option>`).join("")}</select><button class="ok" data-ok="${ei}:${si}" aria-label="Set ${si+1} done" title="Tick when the set is done">✓</button></div>
-      <div class="setx${s.done?" done":""}"><label class="chkline"><input type="checkbox" data-sf="fail" data-ex="${ei}" data-s="${si}" ${s.fail?"checked":""}> Failed</label><label class="chkline"><input type="checkbox" data-sf="spot" data-ex="${ei}" data-s="${si}" ${s.spot?"checked":""}> Spotted</label><label class="chkline"><input type="checkbox" data-sf="cheat" data-ex="${ei}" data-s="${si}" ${s.cheat?"checked":""}> Cheat</label></div>`}).join("")}
+      <div class="setx${s.done?" done":""}${pr?" pr":""}"><label class="chkline"><input type="checkbox" data-sf="fail" data-ex="${ei}" data-s="${si}" ${s.fail?"checked":""}> Failed</label><label class="chkline"><input type="checkbox" data-sf="spot" data-ex="${ei}" data-s="${si}" ${s.spot?"checked":""}> Spotted</label><label class="chkline"><input type="checkbox" data-sf="cheat" data-ex="${ei}" data-s="${si}" ${s.cheat?"checked":""}> Cheat</label></div>`}).join("")}
     </div><div class="row"><button class="btn small" data-addset="${ei}">+ Add set</button>${ex.sets.length>1?`<button class="x" data-rmset="${ei}">Remove last set</button>`:""}</div></div>`}).join("")}
   <div class="card" id="w-addc"><h3>Add exercise</h3><input id="w-addq" class="search" type="search" placeholder="Search exercises" aria-label="Search exercises to add" autocomplete="off" value="${esc(W_ADDQ)}"><div id="w-addres" class="lxsug">${wAddRes()}</div></div>
   ${injBanner()?`<div class="card">${injBanner()}</div>`:""}
@@ -3671,7 +3677,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="29 Dec 2026 (b)";
+const APP_VERSION="30 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -5223,7 +5229,7 @@ function warmPanel(ei){const ex=W.exercises[ei],w=warmSets(ex),u=typeof unitW===
   return `<div class="wu"><div class="row between"><b>Warm-up</b><span class="note">Not counted as working sets</span></div>${w.length?`<ol>${w.map(x=>`<li><span class="mono">${x.bar?"Empty bar ("+x.kg+u+")":x.kg+u}</span> × ${x.reps}</li>`).join("")}</ol><p class="note">Rest about a minute between these, then start your first working set at ${workKg(ex)}${u}.</p>`:`<p class="note">Type your working weight in set 1 and the warm-up appears here.</p>`}</div>`}
 /* ---------- PR celebration ---------- */
 function prPop(name,kg,reps,e){let el=$("pr-pop");if(!el){el=document.createElement("div");el.id="pr-pop";el.setAttribute("role","status");document.body.appendChild(el)}
-  const u=typeof unitW==="function"?unitW():"kg";el.innerHTML=`<b>New PR</b><span>${esc(name)}: ${kg}${u} × ${reps}</span><small>Estimated 1-rep max ${f1(e)}${u}</small>`;
+  const u=typeof unitW==="function"?unitW():"kg";el.innerHTML=`<b>New PB</b><span>${esc(name)}: ${kg}${u} × ${reps}</span><small>Estimated 1-rep max ${f1(e)}${u}</small>`;
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");try{navigator.vibrate&&navigator.vibrate([30,60,30])}catch(err){}
   clearTimeout(prPop.t);prPop.t=setTimeout(()=>el.classList.remove("show"),4200)}
 /* ---------- personal records (Progress → Lifts) ---------- */

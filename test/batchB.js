@@ -18,7 +18,7 @@ await p.click('[data-wu="0"]');await p.waitForTimeout(150);
 await p.evaluate(()=>document.querySelector('.wex[data-ex="0"]').scrollIntoView({block:'start'}));await p.screenshot({path:SH+'warmup.png'});
 // PR pop: beat 60x8 (e1rm 76) with 62.5 x 8
 await p.fill('[data-f="kg"][data-ex="0"][data-s="0"]','62.5');await p.fill('[data-f="reps"][data-ex="0"][data-s="0"]','8');await p.click('[data-ok="0:0"]');await p.waitForTimeout(400);
-ok('PR pop shows',await p.evaluate(()=>{const e=document.getElementById('pr-pop');return e&&e.classList.contains('show')&&/New PR/.test(e.innerText)&&/62.5kg × 8/.test(e.innerText)}));
+ok('PR pop shows',await p.evaluate(()=>{const e=document.getElementById('pr-pop');return e&&e.classList.contains('show')&&/New PB/.test(e.innerText)&&/62.5kg × 8/.test(e.innerText)}));
 await p.screenshot({path:SH+'prpop.png'});
 await p.waitForTimeout(4500);
 await p.fill('[data-f="kg"][data-ex="0"][data-s="1"]','60');await p.fill('[data-f="reps"][data-ex="0"][data-s="1"]','6');await p.click('[data-ok="0:1"]');await p.waitForTimeout(400);
