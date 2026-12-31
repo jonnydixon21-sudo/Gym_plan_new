@@ -443,6 +443,7 @@ textarea.wnote{min-height:0;height:64px;resize:vertical}
 .tlrow>div{min-width:0}.tldone{font-size:.9rem;margin-top:4px}.tlrow select{font:inherit;padding:8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
 .runrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.runrow:first-child{border-top:0}
 #run-next li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#run-next li.rsi{padding:0}#run-next .rsb{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;min-height:44px;cursor:pointer}#run-next .rsb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}#run-next li.rsm{background:none;padding:8px 2px 0;font-weight:700}
 .cogm{border:0;background:none;color:var(--muted);width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:10px}.cogm svg{width:18px;height:18px}
 .ed ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ed .edrow{display:grid;grid-template-columns:1fr 128px;gap:6px}.ed .edrow.exrow{grid-template-columns:minmax(0,1fr)}.ed .edbtns .ed-s{width:110px;flex:none}
@@ -1181,8 +1182,10 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
   <section class="view" id="view-run" hidden>
     <div class="stats" id="run-stats"></div>
     <div class="card">
-      <div class="row between"><h2>Next runs</h2><button class="btn primary" id="run-add">+ Log a run</button></div>
+      <div class="row between"><h2>Run plan</h2><button class="btn primary" id="run-add">+ Log a run</button></div>
+      <p class="note" id="rs-sum"></p>
       <ul class="plist" id="run-next"></ul>
+      <div class="row"><button class="btn small" id="rs-all" type="button" hidden></button><button class="btn small" id="rs-add" type="button">+ Add to plan</button></div>
     </div>
     <div class="card"><h2>Run history</h2><div id="run-list"></div></div>
     <details class="card fold"><summary><h2>Plan your runs</h2></summary><div id="run-days"></div></details>
@@ -1612,10 +1615,10 @@ function dayInfo(date){
   const type=o==="T"||o==="R"?o:(typeof rugbyOf==="function"&&rugbyOf(date)?"T":def);
   const trow=(SCHED[slot]&&SCHED[slot][o0type(date,def)]&&SCHED[slot][o0type(date,def)].rows||[]).find(r=>r[1]==="run");
   const usual=slot===p.slot&&p.run?{run:p.run,at:p.runAt||"16:30",kind:p.runKind||"easy"}:trow?{run:trow[2]||(trow[3]==="speed"?"Speed run":"Easy run"),at:trow[0],kind:trow[3]==="speed"?"speed":"easy"}:null,ro=D.days[date]&&D.days[date].run;
-  let rn=usual?{...usual}:null;if(ro)rn=ro.kind==="none"?null:{run:ro.label||(ro.kind==="speed"?"Speed run":"Easy run"),at:ro.at||"16:30",kind:ro.kind==="speed"?"speed":"easy"};
+  const rsd=rsDay(date);let rn=rsd?(rsd[0]?{run:rsLabel(rsd[0]),at:rsd[0].at,kind:rtKind(rsd[0].type)}:null):usual?{...usual}:null;if(ro)rn=ro.kind==="none"?null:{run:ro.label||(ro.kind==="speed"?"Speed run":"Easy run"),at:ro.at||"16:30",kind:ro.kind==="speed"?"speed":"easy"};
   const noRun=Array.isArray(L.trainOff)&&L.trainOff.includes("run");if(noRun)rn=null;
-  const r2=!noRun&&!ro&&slot===p.slot&&p.run2?p.run2:null,rug=typeof rugbyOf==="function"?rugbyOf(date):null;
-  return {...p,slot,label,def,ot,idx:i,type,date,runUsual:usual,run:rn?rn.run:undefined,runAt:rn?rn.at:undefined,runKind:rn?rn.kind:undefined,run2:r2?r2.label:undefined,run2At:r2?r2.at:undefined,run2Kind:r2?r2.kind:undefined,rugby:rug,golf:(D.days[date]&&D.days[date].golf)||null,sched:SCHED[slot][type]};
+  const r2=noRun||ro?null:rsd?(rsd[1]?{label:rsLabel(rsd[1]),at:rsd[1].at,kind:rtKind(rsd[1].type)}:null):slot===p.slot&&p.run2?p.run2:null,rug=typeof rugbyOf==="function"?rugbyOf(date):null;
+  return {...p,slot,label,def,ot,idx:i,type,date,runUsual:rsd?(rsd[0]?{run:rsLabel(rsd[0]),at:rsd[0].at,kind:rtKind(rsd[0].type)}:null):usual,run:rn?rn.run:undefined,runAt:rn?rn.at:undefined,runKind:rn?rn.kind:undefined,run2:r2?r2.label:undefined,run2At:r2?r2.at:undefined,run2Kind:r2?r2.kind:undefined,rugby:rug,golf:(D.days[date]&&D.days[date].golf)||null,sched:SCHED[slot][type]};
 }
 const dayType=s=>dayInfo(s).type;
 /* Which session goes on a day: what you logged there, or the next one in your split counted forward over upcoming training days. Rest days push everything along. */
@@ -3690,7 +3693,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="30 Dec 2026 (b)";
+const APP_VERSION="31 Dec 2026 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4036,14 +4039,14 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.closest||!t.
 /* ---------- running ---------- */
 /* run plan as boxes: day of the cycle, time, type, note */
 const RTYPES=[["easy","Easy run"],["long","Long run"],["speed","Speed (intervals)"],["tempo","Tempo"]];
-const rtLabel=t=>({easy:"Easy run",long:"Long run",speed:"Speed run",tempo:"Tempo run"})[t]||"Run";
-const rtKind=t=>t==="speed"||t==="tempo"?"speed":"easy";
+const rtLabel=t=>({easy:"Easy run",long:"Long run",speed:"Speed run",tempo:"Tempo run",race:"Time trial"})[t]||"Run";
+const rtKind=t=>t==="speed"||t==="tempo"||t==="race"?"speed":"easy";
 const guessType=(label,kind)=>/long/i.test(label||"")?"long":/tempo|threshold/i.test(label||"")&&!/interval/i.test(label||"")?"tempo":kind==="speed"||/speed|interval/i.test(label||"")?"speed":"easy";
 const noteFromLabel=l=>String(l||"").replace(/^\s*(easy|long|speed|tempo)( run)?\s*[,:·\-–]?\s*/i,"").trim();
 function nextOcc(j){const L_=PATTERN.length,n=Math.round((pd(TODAY)-pd(CYCLE_START))/864e5),i=((n%L_)+L_)%L_;return addDays(TODAY,((j-i)%L_+L_)%L_)}
 function runListFromPattern(){const out=[];PATTERN.forEach((p,i)=>{if(p.run)out.push({day:i,at:p.runAt||"16:30",type:p.runType||guessType(p.run,p.runKind),note:p.runNote!=null?p.runNote:noteFromLabel(p.run)});if(p.run&&p.run2)out.push({day:i,at:p.run2.at,type:p.run2.type,note:p.run2.note||""})});return out}
 function runDaysHTML(){const N=PATTERN.length,dl=(p,j)=>`Day ${j+1} · ${p.label.replace(" · after nights"," (after nights)")} · next ${WD(nextOcc(j))} ${nice(nextOcc(j))}`;
-  return `<p class="note">One box per run in your ${N}-day cycle. Pick the day, time, type and add a note. Use + to add a run and − to remove one. Up to two runs can share a day. A Run row in Plan your days, or "Just for this day" in My weeks, can still add an extra run.</p>
+  return `<p class="note">One box per run in your ${N}-day cycle. Pick the day, time, type and add a note. Use + to add a run and − to remove one. If you have dated runs in Training → Run → Run plan, those are used instead until the last one. Up to two runs can share a day. A Run row in Plan your days, or "Just for this day" in My weeks, can still add an extra run.</p>
   <div class="ed"><ol>${RPD.list.map((r,i)=>`<li class="edcol k-run rbox"><div class="row between"><b>Run ${i+1}</b><span class="note">${esc(rtLabel(r.type))}</span></div>
     <label class="note">Day<select data-rbd="${i}" aria-label="Day of the cycle">${PATTERN.map((p,j)=>`<option value="${j}" ${j===r.day?"selected":""}>${esc(dl(p,j))}</option>`).join("")}</select></label>
     <div class="g2"><label class="note">Time<input type="time" data-rbt="${i}" value="${esc(r.at)}"></label><label class="note">Type<select data-rbk="${i}">${RTYPES.map(([v,n])=>`<option value="${v}" ${v===r.type?"selected":""}>${n}</option>`).join("")}</select></label></div>
@@ -4071,11 +4074,12 @@ function runLine(r){const base=`${f1(r.km)} km · ${fmtDur(r.secs)} · ${runPace
   return d.filter(Boolean).join(" · ")+" · "+base}
 const runTitle=r=>r.kind==="speed"?(r.mode==="threshold"?"Speed · threshold":"Speed · intervals"):"Easy run";
 let RUNF=null;
-function runOpen(o){const t=o||{};RUNF={id:t.id||null,date:t.date||(typeof VIEW!=="undefined"&&VIEW)||TODAY,kind:t.kind||"easy",mode:t.mode||"intervals",km:t.km!=null?String(t.km):"",time:t.secs?fmtDur(t.secs):"",reps:t.reps!=null?String(t.reps):"",repM:t.repM!=null?String(t.repM):"",rest:t.rest||"",repPace:t.repPace?fmtDur(t.repPace):"",thrMin:t.thrMin!=null?String(t.thrMin):"",thrPace:t.thrPace?fmtDur(t.thrPace):"",note:t.note||"",err:""};
+function runOpen(o){const t=o||{};RUNF={id:t.id||null,planId:t.planId||null,hint:t.hint||"",date:t.date||(typeof VIEW!=="undefined"&&VIEW)||TODAY,kind:t.kind||"easy",mode:t.mode||"intervals",km:t.km!=null?String(t.km):"",time:t.secs?fmtDur(t.secs):"",reps:t.reps!=null?String(t.reps):"",repM:t.repM!=null?String(t.repM):"",rest:t.rest||"",repPace:t.repPace?fmtDur(t.repPace):"",thrMin:t.thrMin!=null?String(t.thrMin):"",thrPace:t.thrPace?fmtDur(t.thrPace):"",note:t.note||"",err:""};
   runRender();$("runov").hidden=false;document.body.style.overflow="hidden"}
 function runClose(){RUNF=null;$("runov").hidden=true;document.body.style.overflow=""}
 function runRender(){const d=RUNF,fld=(k,label,ph,mode)=>`<label class="note">${label}<input data-rf="${k}" value="${esc(d[k])}" placeholder="${ph||""}" inputmode="${mode||"decimal"}"></label>`;
   $("runov").innerHTML=`<div class="ed med-in"><div class="row between"><h2>${d.id?"Edit run":"Log a run"}</h2><button class="x" id="rf-x">Close</button></div>
+  ${d.hint?`<p class="note" id="rf-hint">Planned: ${esc(d.hint)}</p>`:""}
   <label class="note">Date<input type="date" data-rf="date" value="${esc(d.date)}"></label>
   <div class="row"><button class="chip" data-rfk="easy" aria-pressed="${d.kind==="easy"}">Easy</button><button class="chip" data-rfk="speed" aria-pressed="${d.kind==="speed"}">Speed</button></div>
   ${d.kind==="speed"?`<div class="row"><button class="chip" data-rfm="intervals" aria-pressed="${d.mode==="intervals"}">Intervals</button><button class="chip" data-rfm="threshold" aria-pressed="${d.mode==="threshold"}">Threshold</button></div>`:""}
@@ -4093,7 +4097,7 @@ async function runSave(){const d=RUNF,km=parseFloat(String(d.km).replace(",","."
   if(!d.date){d.err="Pick a date.";return runRender()}
   if(!(km>0)||km>200){d.err="Enter the distance in km.";return runRender()}
   if(!secs){d.err="Enter the time, like 31:20.";return runRender()}
-  const o={date:d.date,kind:d.kind,km:+km.toFixed(2),secs:Math.round(secs),note:d.note.trim(),created:Date.now()};
+  const o={date:d.date,kind:d.kind,km:+km.toFixed(2),secs:Math.round(secs),note:d.note.trim(),created:Date.now()};if(d.planId)o.planId=d.planId;
   if(d.kind==="speed"){o.mode=d.mode;
     if(d.mode==="intervals"){const reps=parseInt(d.reps),rm=parseFloat(d.repM),rp=parseDur(d.repPace);if(reps>0)o.reps=reps;if(rm>0)o.repM=rm;if(d.rest.trim())o.rest=d.rest.trim();if(rp)o.repPace=Math.round(rp)}
     else{const tm=parseFloat(d.thrMin),tp=parseDur(d.thrPace);if(tm>0)o.thrMin=tm;if(tp)o.thrPace=Math.round(tp)}}
@@ -4106,6 +4110,65 @@ $("runov").addEventListener("click",async e=>{if(!RUNF)return;const t=e.target.c
   if(t.id==="rf-save"){await runSave();return}
   if(t.dataset.rfk){RUNF.kind=t.dataset.rfk;runRender();return}
   if(t.dataset.rfm){RUNF.mode=t.dataset.rfm;runRender()}});
+/* ---------- dated run plan: prefs/runsched = {list:[{id,date,at,type,km,pace,note}]}. A run counts as done when a logged run points at it (planId) or was logged on the same day. ---------- */
+D.runsched=null;let RSF=null,RSALL=false;
+const RSTYPES=[...RTYPES,["race","Time trial"]];
+function rsList(){return (D.runsched&&Array.isArray(D.runsched.list)?D.runsched.list:[]).filter(r=>r&&r.id&&r.date).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||"")<(b.at||"")?-1:1)}
+function rsLabel(r){return rtLabel(r.type)+(r.km?` · ${r.km} km`:"")}
+const rsSub=r=>[r.pace?r.pace+"/km":"",r.note||""].filter(Boolean).join(" · ");
+/* the planned runs on a date, or null when the plan doesn't cover that date (then the cycle pattern is used) */
+function rsDay(date){if(!D.runsched)return null;const l=rsList();if(!l.length||(date<l[0].date&&date<TODAY)||date>l[l.length-1].date)return null;return l.filter(r=>r.date===date)}
+function rsDone(){const l=rsList(),m={},used=new Set();
+  l.forEach(r=>{const x=D.runs.find(q=>q.planId===r.id);if(x){m[r.id]=x;used.add(x._id)}});
+  l.forEach(r=>{if(m[r.id])return;const x=D.runs.find(q=>!used.has(q._id)&&!q.planId&&q.date===r.date);if(x){m[r.id]=x;used.add(x._id)}});return m}
+async function rsSave(list){D.runsched={list};if(db)await db.doc("prefs/runsched").set(D.runsched);renderRun();renderDayAll()}
+function renderRunPlan(){const l=rsList(),dn=rsDone(),el=$("run-next");if(!el)return;const rows=[],row=r=>{const x=dn[r.id],late=!x&&r.date<TODAY;
+    return {d:r.date,h:`<li class="rsi"><button type="button" class="rsb" data-rs="${esc(r.id)}"><span><b>${r.date===TODAY?"Today":niceLong(r.date)}</b> · ${esc(rsLabel(r))}<small class="note" style="display:block">${esc(x?"Did "+runLine(x):rsSub(r)||r.at||"")}</small></span>${x?`<span class="pill good">Done</span>`:late?`<span class="pill warn">Not logged</span>`:`<span aria-hidden="true">›</span>`}</button></li>`}};
+  const show=RSALL?l:[...l.filter(r=>r.date<TODAY&&!dn[r.id]&&r.date>=addDays(TODAY,-10)),...l.filter(r=>r.date>=TODAY).slice(0,6)];show.forEach(r=>rows.push(row(r)));
+  /* runs from the cycle pattern or set for one day only */
+  for(let i=0;i<14;i++){const d=addDays(TODAY,i),pl=rsDay(d),only=D.days[d]&&D.days[d].run;if(pl&&!only)continue;const inf=dayInfo(d),nd=D.runs.filter(r=>r.date===d).length;
+    [[inf.run,inf.runAt,inf.runKind],[inf.run2,inf.run2At,inf.run2Kind]].forEach(([run,at,kind],j)=>{if(!run)return;const done=nd>j;
+      rows.push({d,h:`<li><span><b>${d===TODAY?"Today":niceLong(d)}</b> · ${esc(run)}<small class="note" style="display:block">${kind==="speed"?"Speed":"Easy"} · ${at||"16:30"}${only?" · this day only":""}</small></span>${done?`<span class="pill good">Done</span>`:`<button class="btn small" data-runlog="${d}" data-k="${kind||"easy"}">Log</button>`}</li>`})})}
+  rows.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);let mo="";
+  el.innerHTML=rows.length?rows.map(r=>{const m=r.d.slice(0,7),h=RSALL&&m!==mo?`<li class="rsm">${pd(r.d).toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</li>`:"";mo=m;return h+r.h}).join(""):`<li class="note">No runs planned. Tap Add to plan.</li>`;
+  const n=l.filter(r=>dn[r.id]).length,race=l.filter(r=>r.type==="race").pop();
+  $("rs-sum").textContent=l.length?`${n} of ${l.length} done${race?` · final time trial ${niceLong(race.date)}`:""}. Tap a run to complete or change it.`:"";
+  $("rs-all").hidden=!l.length;$("rs-all").textContent=RSALL?"Show next runs":`Show all ${l.length}`}
+function rsOpen(id){const r=id?rsList().find(x=>x.id===id):null;if(id&&!r)return;
+  RSF={id:id||null,date:TODAY,at:"16:30",type:"easy",pace:"",note:"",...(r||{}),km:r&&r.km?String(r.km):"",err:""};rsRender();$("runov").hidden=false;$("runov").scrollTop=0;document.body.style.overflow="hidden"}
+function rsClose(){RSF=null;$("runov").hidden=true;document.body.style.overflow=""}
+function rsRender(){const d=RSF,x=d.id?rsDone()[d.id]:null,n=PATTERN.length;
+  $("runov").innerHTML=`<div class="ed med-in"><div class="row between"><h2>${d.id?"Planned run":"Add to plan"}</h2><button class="x" type="button" id="rs-x">Close</button></div>
+  ${x?`<p class="cuok">✓ Done: ${esc(runLine(x))}</p><div class="row"><button class="btn" type="button" id="rs-editlog">Edit what I logged</button></div>`:d.id?`<button class="btn primary" type="button" id="rs-complete">Complete this run</button>`:""}
+  <div class="g2"><label class="note">Date<input type="date" data-rsf="date" value="${esc(d.date)}"></label><label class="note">Time<input type="time" data-rsf="at" value="${esc(d.at)}"></label></div>
+  <label class="note">Type<select data-rsf="type">${RSTYPES.map(([v,t])=>`<option value="${v}" ${v===d.type?"selected":""}>${t}</option>`).join("")}</select></label>
+  <div class="g2"><label class="note">Distance (km)<input data-rsf="km" inputmode="decimal" value="${esc(d.km)}" placeholder="5"></label><label class="note">Target pace per km<input data-rsf="pace" maxlength="20" value="${esc(d.pace)}" placeholder="5:30-6:00"></label></div>
+  <label class="note">Session<input data-rsf="note" maxlength="120" value="${esc(d.note)}" placeholder="e.g. 6 × 800m, 90s jog"></label>
+  <p class="note" id="rs-err" style="color:#d9534f">${esc(d.err)}</p>
+  <div class="row"><button class="btn ${d.id?"":"primary"}" type="button" id="rs-save">${d.id?"Save changes":"Add run"}</button>${d.id?`<button class="btn ghost" type="button" id="rs-del">Remove</button>`:""}</div>
+  ${d.id&&!x?`<div class="row"><button class="btn ghost small" type="button" id="rs-push">Move this and all later runs back ${n} days</button></div>`:""}</div>`}
+function rsField(e){if(!RSF)return;const k=e.target.dataset.rsf;if(k)RSF[k]=e.target.value}
+$("runov").addEventListener("input",rsField);$("runov").addEventListener("change",rsField);
+$("runov").addEventListener("click",async e=>{if(!RSF)return;const t=e.target.closest("button");if(!t)return;const d=RSF,l=rsList(),fail=m=>{if(RSF){RSF.err=m;rsRender()}},put=async v=>{try{await rsSave(v);rsClose()}catch(x){fail("Couldn't save. Try again.")}};
+  if(t.id==="rs-x"){rsClose();return}
+  if(t.id==="rs-complete"){const r=l.find(x=>x.id===d.id);e.stopImmediatePropagation();RSF=null;
+    runOpen({date:r.date<=TODAY?r.date:TODAY,kind:rtKind(r.type),mode:r.type==="speed"?"intervals":"threshold",planId:r.id,hint:[rsLabel(r),rsSub(r)].filter(Boolean).join(" · ")});$("runov").scrollTop=0;return}
+  if(t.id==="rs-editlog"){const r=rsDone()[d.id];e.stopImmediatePropagation();RSF=null;if(r)runOpen({...r,id:r._id});return}
+  if(t.id==="rs-del"){if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Tap again to remove";return}await put(l.filter(x=>x.id!==d.id));return}
+  if(t.id==="rs-push"){if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Tap again to move them";return}const dn=rsDone(),from=l.find(x=>x.id===d.id).date;await put(l.map(x=>x.date>=from&&!dn[x.id]?{...x,date:addDays(x.date,PATTERN.length)}:x));return}
+  if(t.id==="rs-save"){const km=String(d.km).trim()?parseFloat(String(d.km).replace(",",".")):null;
+    if(!/^\d{4}-\d\d-\d\d$/.test(d.date))return fail("Pick a date.");if(!/^\d\d:\d\d$/.test(d.at||""))return fail("Pick a time.");if(km!==null&&!(km>0&&km<=200))return fail("Enter the distance in km.");
+    const o={id:d.id||"p"+Date.now().toString(36),date:d.date,at:d.at,type:d.type,km,pace:d.pace.trim(),note:d.note.trim()};await put([...l.filter(x=>x.id!==o.id),o])}});
+/* Jonny's sub-40 10K plan, loaded once into his own copy. Three runs per 8-day rota cycle: Night 1, second day off, last day off. [easy km], [km, type, pace, session], [long km or time trial] */
+const RUN_SEED=(()=>{const E="5:30-6:00",out=[["2027-01-04","16:30","easy",4,E,"Only if you feel 100%. Keep it chatty"]],C=[
+  [5,[5,"easy",E,"Keep it chatty"],6],[5,[5,"easy",E,"Keep it chatty"],7],[6,[6,"easy",E,"Keep it chatty"],8],[5,[5,"easy",E,"Lighter week"],6],
+  [6,[6,"tempo","5:00","2 km easy, 3 km steady, 1 km easy"],8],[6,[7,"tempo","4:50","2 km easy, 4 km steady, 1 km easy"],9],[6,[7,"tempo","4:45","2 km easy, 4 km steady, 1 km easy"],10],[5,[5,"easy",E,"Lighter week"],7],
+  [6,[8,"tempo","4:30","2 × 8 min, 2 min jog. Easy either side"],10],[6,[8,"tempo","4:30","20 min tempo. Easy either side"],11],[5,[8,"tempo","4:25","3 × 8 min, 2 min jog. Easy either side"],[10,"4:20-4:24","Aim 43-44 min"]],
+  [5,[6,"easy",E,"Lighter week"],8],[6,[9,"speed","4:00","6 × 800m, 2 min jog. Easy either side"],11],[6,[9,"speed","4:00","5 × 1 km, 2 min jog. Easy either side"],12],[6,[7,"tempo","4:10","2 × 2 km, 3 min jog. Easy either side"],[10,"4:10","Aim under 42 min"]],
+  [5,[6,"easy",E,"Lighter week"],10],[6,[10,"speed","3:58","6 × 1 km, 2 min jog. Easy either side"],12],[6,[10,"speed","3:58","3 × 2 km, 3 min jog. Easy either side"],12],[6,[10,"speed","3:58","2 × 3 km, 4 min jog. Easy either side"],10],
+  [5,[5,"easy",E,"Last 4 × 100m quick, legs fresh"],[10,"3:57-3:58","Go for sub 40. 5 km in about 19:50"]]];
+  C.forEach(([e,q,l],k)=>{const d=n=>addDays("2027-01-05",k*8+n);out.push([d(2),"09:30","easy",e,E,""],[d(5),"16:30",q[1],q[0],q[2],q[3]],Array.isArray(l)?[d(7),"16:30","race",l[0],l[1],l[2]]:[d(7),"16:30","long",l,E,""])});
+  return out.map((r,i)=>({id:"s40-"+(i+1),date:r[0],at:r[1],type:r[2],km:r[3],pace:r[4],note:r[5]}))})();
 /* run tab */
 let RPD=null;
 const slotLbl=s=>(SLOTS.find(x=>x[0]===s)||[])[1]||s;
@@ -4115,8 +4178,7 @@ function renderRun(){if(!$("run-stats"))return;
   const wk=mondayOf(TODAY),inWk=runs.filter(r=>r.date>=wk&&r.date<=addDays(wk,6)),km=a=>a.reduce((s,r)=>s+r.km,0),l4=runs.filter(r=>r.date>=addDays(TODAY,-27)&&r.date<=TODAY);
   const easy=runs.filter(r=>r.kind!=="speed").slice(0,5),ep=easy.length?easy.reduce((s,r)=>s+r.secs/r.km,0)/easy.length:null,longest=runs.reduce((m,r)=>r.km>(m?m.km:0)?r:m,null);
   $("run-stats").innerHTML=[stat("This week",f1(km(inWk))+" km",`${inWk.length} run${inWk.length===1?"":"s"}`),stat("Last 4 weeks",f1(km(l4)/4)+" km",`average a week · ${l4.length} runs`),stat("Easy pace",ep?fmtDur(ep)+"/km":"–",easy.length?`last ${easy.length} easy run${easy.length>1?"s":""}`:"Log an easy run"),stat("Longest run",longest?f1(longest.km)+" km":"–",longest?nice(longest.date):"")].join("");
-  const next=[];for(let i=0;i<14;i++){const d=addDays(TODAY,i),inf=dayInfo(d),nd=D.runs.filter(r=>r.date===d).length;if(inf.run)next.push({d,inf,done:nd>=1});if(inf.run2)next.push({d,inf:{...inf,run:inf.run2,runAt:inf.run2At,runKind:inf.run2Kind},done:nd>=2})}
-  $("run-next").innerHTML=next.length?next.map(({d,inf,done})=>`<li><span><b>${d===TODAY?"Today":niceLong(d)}</b> · ${esc(inf.run)}<small class="note" style="display:block">${inf.runKind==="speed"?"Speed":"Easy"} · ${inf.runAt||"16:30"}${done?" · done":""}</small></span>${done?`<span class="pill good">Done</span>`:`<button class="btn small" data-runlog="${d}" data-k="${inf.runKind||"easy"}">Log</button>`}</li>`).join(""):`<li class="note">No runs on your plan. Set them under Plan your runs.</li>`;
+  renderRunPlan();
   $("run-list").innerHTML=runs.length?runs.map(r=>`<div class="runrow"><div><b>${niceLong(r.date)}</b> · ${runTitle(r)}<small class="note" style="display:block">${esc(runLine(r))}${r.note?" · "+esc(r.note):""}</small></div><div class="row" style="flex-wrap:nowrap"><button class="x" data-runedit="${r._id}">Edit</button><button class="x" data-rundel="${r._id}">Delete</button></div></div>`).join(""):`<div class="empty">No runs yet. Tap Log a run after your next one.</div>`;
   if(!RPD||!RPD.dirty)rpdLoad();
   $("run-days").innerHTML=runDaysHTML();}
@@ -4129,6 +4191,9 @@ document.addEventListener("change",e=>{if(!(e.target.closest&&e.target.closest("
   if(t.dataset.rbt!==undefined){RPD.list[+t.dataset.rbt].at=t.value;RPD.dirty=true}});
 document.addEventListener("click",async e=>{if(!(e.target.closest&&e.target.closest("#view-run,#pane-rundays")))return;const t=e.target.closest("button");if(!t)return;
   if(t.id==="run-add"){runOpen({date:TODAY});return}
+  if(t.id==="rs-all"){RSALL=!RSALL;renderRunPlan();return}
+  if(t.id==="rs-add"){rsOpen(null);return}
+  if(t.dataset.rs){rsOpen(t.dataset.rs);return}
   if(t.dataset.runlog){runOpen({date:t.dataset.runlog,kind:t.dataset.k});return}
   if(t.dataset.runedit){const r=D.runs.find(x=>x._id===t.dataset.runedit);if(r)runOpen({...r,id:r._id});return}
   if(t.dataset.rundel){if(t.dataset.c!=="1"){t.dataset.c="1";t.textContent="Tap again";return}if(db){try{await db.doc("runs/"+t.dataset.rundel).delete()}catch(err){}}return}
@@ -5003,7 +5068,7 @@ function applyFolds(){const card=(pane,sel)=>{const el=$(pane);if(!el)return nul
   foldWrap($("lift-dash"),"liftdash","Lift progression");foldWrap($("pr-card"),"prs","Personal records");foldWrap($("vol-card"),"volume","Volume by muscle");foldWrap($("effort-card"),"effort","Effort and recovery");
   foldWrap(card("view-photos","#compare"),"compare","Compare photos");foldWrap($("p-upload-card"),"upload","Add progress photos");
   foldWrap(card("view-coach","#review"),"review","Weekly review");
-  foldWrap(card("view-run","#run-next"),"runnext","Next runs");foldWrap(card("view-run","#run-list"),"runhist","Run history");
+  foldWrap(card("view-run","#run-next"),"runsched","Run plan",true);foldWrap(card("view-run","#run-list"),"runhist","Run history");
   {const lf=foldWrap(card("view-library","#lib-list"),"library","Exercises"),vl=$("view-library"),g=$("view-gym");
     if(vl&&g){vl.classList.remove("view");vl.hidden=false;g.insertBefore(vl,$("w-live").nextSibling)}}
   foldWrap($("rota-card"),"rotacard","Day details",true,true);foldWrap($("days-ed"),"dayplans","Plan your days",true);
@@ -5760,6 +5825,7 @@ if(L.place&&Date.now()-L.place.t<36e5&&L.place.y>0){const y=L.place.y;requestAni
     if(W)renderLive();else{try{renderStart()}catch(e){}}},()=>{});
   db.collection("runs").onSnapshot(q=>{D.runs=q.docs.map(x=>({...x.data(),_id:x.id}));renderRun();renderDay()},()=>{});
   db.doc("prefs/runplan").onSnapshot(s=>{D.runplan=s.exists?s.data():null;applyRunPlan();renderRun();renderDayAll()},()=>{});
+  db.doc("prefs/runsched").onSnapshot(s=>{if(!s.exists&&!IS_TRIAL&&TODAY<=RUN_SEED[RUN_SEED.length-1].date){rsSave(RUN_SEED).catch(()=>{});return}D.runsched=s.exists?s.data():null;renderRun();renderDayAll()},()=>{});
   db.doc("prefs/plan").onSnapshot(s=>{D.plan=s.exists?s.data():null;applyPlan();renderPlanViews();try{trialMealFix()}catch(e){console.warn(e)}},()=>{});
   db.doc("prefs/program").onSnapshot(s=>{D.program=s.exists?s.data():null;applyNames();renderProgSugs();if(!W)renderStart()},()=>{});
   db.doc("prefs/progsugs").onSnapshot(s=>{D.progSugs=s.exists?s.data():null;renderProgSugs()},()=>{});

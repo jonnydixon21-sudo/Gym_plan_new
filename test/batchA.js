@@ -4,7 +4,7 @@ let fails=0;const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS':'FAIL')+' '+n
 (async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,acceptDownloads:true});
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.addInitScript(()=>{setInterval(()=>document.querySelectorAll('details[data-fold]:not([open]):not([data-t])').forEach(d=>{d.open=true;d.dataset.t=1}),80)});
-await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(1000);const vx=await p.$('#vid-x');if(vx&&await vx.isVisible())await vx.click();
+await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(1000);await p.evaluate(()=>rsSave([]));/* cycle runs only: no dated run plan */const vx=await p.$('#vid-x');if(vx&&await vx.isVisible())await vx.click();
 // backup reminder
 ok('no reminder with no data',await p.evaluate(()=>document.getElementById('bk-rem').hidden));
 await p.evaluate(async()=>{await db.doc('checkins/'+addDays(TODAY,-4)).set({date:addDays(TODAY,-4),weight:87.6,photos:[]})});await p.waitForTimeout(400);

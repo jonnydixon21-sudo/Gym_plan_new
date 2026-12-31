@@ -4,7 +4,7 @@ let fails=0;const ok=(n,c,x)=>{if(!c)fails++;console.log((c?'PASS':'FAIL')+' '+n
 (async()=>{const b=await chromium.launch();
 for(const scheme of ['light','dark']){const p=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,colorScheme:scheme})).newPage();await p.clock.setFixedTime(new Date('2026-11-12T10:00:00'));
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('dialog',d=>d.accept());
-await p.addInitScript(()=>{setInterval(()=>document.querySelectorAll('details[data-fold]:not([open]):not([data-t])').forEach(d=>{d.open=true;d.dataset.t=1}),80)});await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(900);const vx=await p.$('#vid-x');if(vx&&await vx.isVisible())await vx.click();
+await p.addInitScript(()=>{setInterval(()=>document.querySelectorAll('details[data-fold]:not([open]):not([data-t])').forEach(d=>{d.open=true;d.dataset.t=1}),80)});await p.goto('http://localhost:8791/index.html');await p.waitForTimeout(900);await p.evaluate(()=>rsSave([]));/* cycle runs only: no dated run plan */const vx=await p.$('#vid-x');if(vx&&await vx.isVisible())await vx.click();
 if(scheme==='light'){
   // add a run row to the Day shift training plan
   await p.evaluate(()=>goTo('days'));await p.waitForTimeout(200);
