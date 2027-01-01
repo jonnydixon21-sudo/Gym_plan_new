@@ -3693,7 +3693,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="31 Dec 2026 (a)";
+const APP_VERSION="1 Jan 2027 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -5347,11 +5347,14 @@ async function convertUnits(fromW,toW,fromL,toL){const fw=fromW===toW?1:toW==="l
   const pr={...(L.profile||{})};if(pr.startWeight!=null)pr.startWeight=cw(pr.startWeight);if(pr.goalWeight!=null)pr.goalWeight=cw(pr.goalWeight);L.profile=pr;saveL()}
 /* ---------- profile card in Settings ---------- */
 var PF=null;
-function pfState(){return {name:SETUP.name||"",mode:SETUP.mode||"bulk",startDate:SETUP.startDate||TODAY,startWeight:SETUP.startWeight??"",goalWeight:SETUP.goalWeight??"",w:unitW(),l:unitL()}}
+function pfState(){return {name:SETUP.name||"",mode:SETUP.mode||"bulk",startDate:SETUP.startDate||TODAY,startWeight:SETUP.startWeight??"",goalWeight:SETUP.goalWeight??"",w:unitW(),l:unitL(),sex:SETUP.sex||"",age:SETUP.birthYear?String(new Date().getFullYear()-SETUP.birthYear):"",...htFields(SETUP.heightCm)}}
 function renderProfile(){const el=$("pf-body");if(!el)return;const d=PF||pfState(),ch=(k,v,n)=>`<button type="button" class="chip" data-pfc="${k}:${v}" aria-pressed="${d[k]===v}">${n}</button>`;
   el.innerHTML=`<div class="g2"><label class="note">Your name<input id="pf-name" data-pff="name" value="${esc(d.name)}" maxlength="30"></label><label class="note">Started on<input type="date" id="pf-start" data-pff="startDate" value="${esc(d.startDate)}"></label></div>
   <div><span class="note">Goal</span><div class="row">${ch("mode","bulk","Bulk (gain)")}${ch("mode","cut","Cut (lose)")}${ch("mode","maintain","Maintain")}</div></div>
   <div class="g2"><label class="note">Starting weight (${d.w})<input id="pf-sw" data-pff="startWeight" inputmode="decimal" value="${esc(d.startWeight)}"></label><label class="note">Goal weight (${d.w})<input id="pf-gw" data-pff="goalWeight" inputmode="decimal" value="${esc(d.goalWeight)}"></label></div>
+  <div><span class="note">Gender</span><div class="row">${ch("sex","m","Male")}${ch("sex","f","Female")}</div></div>
+  <div class="g2"><label class="note">Age<input id="pf-age" data-pff="age" inputmode="numeric" maxlength="3" value="${esc(d.age)}"></label>
+  ${unitL()==="in"?`<div class="note" style="display:grid;gap:4px">Height<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="pf-hft" data-pff="hft" inputmode="numeric" maxlength="1" placeholder="ft" aria-label="Height feet" style="width:4.5em" value="${esc(d.hft)}"><span class="note">ft</span><input id="pf-hin" data-pff="hin" inputmode="numeric" maxlength="2" placeholder="in" aria-label="Height inches" style="width:4.5em" value="${esc(d.hin)}"><span class="note">in</span></span></div>`:`<label class="note">Height (cm)<input id="pf-hcm" data-pff="hcm" inputmode="numeric" maxlength="3" value="${esc(d.hcm)}"></label>`}</div>
   <div data-nounit><span class="note">Units</span><div class="row">${ch("w","kg","kg")}${ch("w","lb","lb")}<span class="note">·</span>${ch("l","cm","cm")}${ch("l","in","inches")}</div>
   ${d.w!==unitW()||d.l!==unitL()?`<p class="note warnline">Changing units converts every weight${d.l!==unitL()?" and measurement":""} you've saved (workouts, weigh-ins, goals). Distances for runs stay in km.</p>`:""}</div>
   <div class="row"><button class="btn primary" type="button" id="pf-save">Save profile</button><button class="x" type="button" id="pf-setup">Run the setup again</button></div><p class="note" id="pf-msg"></p>`}
@@ -5362,8 +5365,9 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(t.id==="pf-save"){const d=PF||pfState(),n=v=>v===""||v==null?null:parseFloat(String(v).replace(",","."));const sw=n(d.startWeight),gw=n(d.goalWeight);
     if(!d.name.trim()){$("pf-msg").textContent="Add your name.";return}
     const lo=d.w==="lb"?66:30,hi=d.w==="lb"?660:300;if((sw!=null&&!(sw>lo&&sw<hi))||(gw!=null&&!(gw>lo&&gw<hi))){$("pf-msg").textContent=`Weights should be in ${d.w}.`;return}
+    const age=n(d.age),hc=htCm(d,unitL());if(age!=null&&!(age>=16&&age<=90)){$("pf-msg").textContent="Age should be between 16 and 90.";return}if(hc!=null&&!(hc>=120&&hc<=230)){$("pf-msg").textContent="Check your height.";return}
     t.disabled=true;$("pf-msg").textContent="Saving…";
-    L.profile={...(L.profile||{}),name:d.name.trim(),mode:d.mode,startDate:d.startDate||TODAY,startWeight:sw,goalWeight:gw,units:{w:unitW(),l:unitL()}};saveL();
+    L.profile={...(L.profile||{}),name:d.name.trim(),mode:d.mode,startDate:d.startDate||TODAY,startWeight:sw,goalWeight:gw,units:{w:unitW(),l:unitL()},sex:d.sex||null,heightCm:hc?Math.round(hc):null,birthYear:age?new Date().getFullYear()-Math.round(age):null};saveL();
     const wg=weightGoal();if(wg&&D.goals&&gw!=null)await db.doc("prefs/goals").set({list:goalList().map(g=>g.id===wg.id?{...g,target:gw,mode:d.mode}:g)});
     if(d.w!==unitW()||d.l!==unitL()){await convertUnits(unitW(),d.w,unitL(),d.l);L.profile={...L.profile,units:{w:d.w,l:d.l}};saveL()}
     $("pf-msg").textContent="Saved. Reloading…";setTimeout(()=>location.reload(),400)}});
@@ -5371,11 +5375,17 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
 var SU=null;
 function suDefaults(){const w=SETUP.units&&SETUP.units.w||"kg",dl=dtList();
   return {split:null,sessions:"3",meals:"starter",step:0,name:SETUP.name||"",w,l:SETUP.units&&SETUP.units.l||(w==="lb"?"in":"cm"),mode:SETUP.mode||"bulk",weight:SETUP.startWeight??"",goal:SETUP.goalWeight??"",start:TODAY,rota:null,day1:TODAY,
+    sex:SETUP.sex||"",...htFields(SETUP.heightCm),age:SETUP.birthYear?String(new Date().getFullYear()-SETUP.birthYear):"",
     kT:"",kR:"",mm:"lb",pp:"",fp:"",fit:true,skip:{},
     dt:Object.fromEntries(dl.filter(x=>DT_BUILT[x.k]).map(x=>[x.k,true])),dtv:Object.fromEntries(dl.filter(x=>x.v!=null).map(x=>[x.k,String(x.v)])),
     sup:suppList().map(x=>({...x})),supx:"",gyms:gymList().map(g=>g.name),rest:String(+L.restDef||120)}}
-function suSuggest(){const s=SU,wt=parseFloat(String(s.weight).replace(",","."));if(!(wt>0))return null;const kg=s.w==="lb"?wt/2.20462:wt,maint=kg*32,k=Math.round((maint+(s.mode==="bulk"?250:s.mode==="cut"?-450:0))/10)*10;
-  return {kcal:k,protein:Math.round(kg*2.20462),fat:Math.round(kg*2.20462*0.3),lb:kg*2.20462}}
+/* height is saved in cm; shown as ft + in when measuring in inches */
+function htFields(cm){cm=+cm||0;if(!cm)return {hcm:"",hft:"",hin:""};const ti=Math.round(cm/2.54);return {hcm:String(Math.round(cm)),hft:String(Math.floor(ti/12)),hin:String(ti%12)}}
+function htCm(o,l){const n=v=>parseFloat(String(v??"").replace(",","."));if(l==="in"){const f=n(o.hft),i=n(o.hin);return f>0||i>0?((f||0)*12+(i||0))*2.54:null}const c=n(o.hcm);return c>0?c:null}
+/* Calories: Mifflin-St Jeor resting burn × 1.55 (training 3–5 times a week) when height, age and gender are given; otherwise weight × 32. */
+function suSuggest(){const s=SU,wt=parseFloat(String(s.weight).replace(",","."));if(!(wt>0))return null;const kg=s.w==="lb"?wt/2.20462:wt,cm=htCm(s,s.l),age=parseFloat(s.age),
+    bmr=(s.sex==="m"||s.sex==="f")&&cm>0&&age>0?10*kg+6.25*cm-5*age+(s.sex==="f"?-161:5):null,maint=bmr?bmr*1.55:kg*32,k=Math.round((maint+(s.mode==="bulk"?250:s.mode==="cut"?-450:0))/10)*10;
+  return {kcal:k,protein:Math.round(kg*2.20462),fat:Math.round(kg*2.20462*0.3),lb:kg*2.20462,formula:!!bmr}}
 /* What setup recommends. Protein: 1g per lb (the research supports about 0.7–1g per lb, 1.6–2.2g per kg, for building muscle).
    Fat: 0.4g per lb or 25% of calories, so it stays in the 20–35% range. Rest days: the same calories as training days. */
 const SU_REC={lb:{p:1,f:0.4},pct:{p:25,f:25}},SU_DT_REC={steps:10000,sleep:7,water:2500},SU_STEPS=7;
@@ -5384,7 +5394,7 @@ const SU_SUPPS=[{k:"vitd",n:"Vitamin D",d:"10 micrograms, Oct to Mar (NHS advice
 const SU_ROTAS=[["224","2 days, 2 nights, 4 off"],["4d4o","4 days, 4 off"],["4n4o","4 nights, 4 off"],["mf","Mon–Fri days, weekends off"],["none","No shifts: every day the same"]];
 const SU_REST=[["60","1 min"],["90","90 sec"],["120","2 min"],["180","3 min"]];
 function suLb(){const sg=suSuggest();return SU.again&&typeof bodyLb==="function"&&bodyLb()?bodyLb():sg?sg.lb:null}
-function suRec(){const sg=suSuggest(),lb=suLb(),pct=SU.mm==="pct"||!lb,r=pct?SU_REC.pct:SU_REC.lb;return {kT:sg?sg.kcal:2500,p:r.p,f:r.f,lb,pct}}
+function suRec(){const sg=suSuggest(),lb=suLb(),pct=SU.mm==="pct"||!lb,r=pct?SU_REC.pct:SU_REC.lb,f=SU.sex==="f"?(pct?30:0.5):r.f;return {kT:sg?sg.kcal:2500,p:r.p,f,lb,pct}}
 const suNum=v=>parseFloat(String(v??"").replace(",","."));
 function suMac(kcal){const r=suRec(),pp=suNum(SU.pp||r.p),fp=suNum(SU.fp||r.f),p=Math.round(r.pct?kcal*pp/100/4:r.lb*pp),f=Math.round(r.pct?kcal*fp/100/9:r.lb*fp);return {kcal:Math.round(kcal),p,f,c:Math.round((kcal-4*p-9*f)/4)}}
 function suMacText(){const r=suRec(),k=suNum(SU.kT||r.kT);if(!(k>0))return "";const m=suMac(k),fpct=Math.round(m.f*9/k*100);
@@ -5393,7 +5403,7 @@ function suRota(k){const P=k==="224"?defaultRota():k==="4d4o"?PRESETS[1][1]():k=
 function openSetup(again){SU=suDefaults();if(again){SU.again=true;SU.fit=false;SU.rota="keep";SU.split="keep";SU.meals="keep";
     const tg=planDoc().targets||{},ms=macroSet();SU.kT=String((tg.T||{}).kcal||"");SU.kR=String((tg.R||{}).kcal||"");SU.mm=ms.mode;SU.pp=String(ms[ms.mode].p);SU.fp=String(ms[ms.mode].f)}
   let el=$("setup");if(!el){el=document.createElement("div");el.id="setup";el.className="setup";el.setAttribute("data-nounit","");document.body.appendChild(el)}renderSetup()}
-const SU_SKIP=["","Skip to set your weight and goal later (Settings → Profile).","Skip to start on Full body, two sessions that suit most people. Change it any time in Training → Gym.",
+const SU_SKIP=["","Skip to set your weight, height and goal later (Settings → Profile).","Skip to start on Full body, two sessions that suit most people. Change it any time in Training → Gym.",
   "Skip to use Monday to Friday with weekends off. Change it any time in Schedule.","Skip to use the recommended calories and macros. Change them any time in Nutrition → Targets.",
   "Skip to keep protein, steps, meal plan and sleep as your daily targets, with vitamin D. Change them any time on Today.","Skip for one gym and 2 minutes' rest. Change it any time in Settings."];
 function renderSetup(){const el=$("setup");if(!el||!SU)return;const s=SU,ch=(k,v,n)=>`<button type="button" class="chip" data-suc="${k}:${v}" aria-pressed="${s[k]===v}">${n}</button>`,sg=suSuggest(),rc=suRec(),rec=t=>` <small class="surec">(recommended ${t})</small>`,lab=(txt,r)=>`<span>${txt}${r}</span>`;
@@ -5405,6 +5415,10 @@ function renderSetup(){const el=$("setup");if(!el||!SU)return;const s=SU,ch=(k,v
      <div><span class="note">Measure yourself in</span><div class="row">${ch("l","cm","cm")}${ch("l","in","inches")}</div></div>`,
     `<h2>Your goal</h2><div class="row">${ch("mode","bulk","Build muscle (bulk)")}${ch("mode","cut","Lose fat (cut)")}${ch("mode","maintain","Maintain")}</div>
      <div class="g2"><label class="note">Weight now (${s.w})<input id="su-weight" data-suf="weight" inputmode="decimal" value="${esc(s.weight)}"></label><label class="note">Goal weight (${s.w})${s.mode==="maintain"?" (optional)":""}<input id="su-goal" data-suf="goal" inputmode="decimal" value="${esc(s.goal)}"></label></div>
+     <div><span class="note">Gender</span><div class="row">${ch("sex","m","Male")}${ch("sex","f","Female")}</div></div>
+     <div class="g2"><label class="note">Age<input id="su-age" data-suf="age" inputmode="numeric" maxlength="3" value="${esc(s.age)}"></label>
+     ${s.l==="in"?`<div class="note" style="display:grid;gap:4px">Height<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="su-hft" data-suf="hft" inputmode="numeric" maxlength="1" placeholder="ft" aria-label="Height feet" style="width:4.5em" value="${esc(s.hft)}"><span class="note">ft</span><input id="su-hin" data-suf="hin" inputmode="numeric" maxlength="2" placeholder="in" aria-label="Height inches" style="width:4.5em" value="${esc(s.hin)}"><span class="note">in</span></span></div>`:`<label class="note">Height (cm)<input id="su-hcm" data-suf="hcm" inputmode="numeric" maxlength="3" value="${esc(s.hcm)}"></label>`}</div>
+     <p class="note">Height, age and gender give a more accurate calorie estimate.</p>
      <p class="note">${s.mode==="bulk"?"The app aims for a slow gain of 0.1–0.25% of your body weight a week.":s.mode==="cut"?"The app aims for a loss of 0.5–1% of your body weight a week.":"The app keeps you within about 0.1% a week either way."}</p>`,
     `<h2>Your gym split</h2><p class="note">Your sessions run in this order on your training days. Every exercise, set and rep range can be changed later in Training → Gym (the cog on each session).</p>
      <div class="row">${s.again?ch("split","keep","Keep my current split"):""}${SPLIT_LIB.map(x=>ch("split",x.id,x.name)).join("")}${ch("split","custom","Custom")}</div>
@@ -5413,12 +5427,12 @@ function renderSetup(){const el=$("setup");if(!el||!SU)return;const s=SU,ch=(k,v
     `<h2>Your work pattern</h2><p class="note">Meals, training days and timings follow this. Pick the closest one; you can build your own under Schedule → Custom pattern.</p>
      <div class="row">${s.again?ch("rota","keep","Keep my current pattern"):""}${SU_ROTAS.map(([k,n])=>ch("rota",k,n)).join("")}</div>
      ${s.rota&&s.rota!=="none"&&s.rota!=="mf"&&s.rota!=="keep"?`<label class="note">Day 1 of the pattern (your first ${s.rota==="4n4o"?"night":"day"} shift) falls on<input type="date" id="su-day1" data-suf="day1" value="${esc(s.day1)}"></label>`:""}`,
-    `<h2>Calories and macros</h2><p class="note">${sg?"The recommended numbers are worked out from your weight and goal, and already filled in.":"Add your weight on the goal step for numbers worked out for you. These are general starting points."} Change any of them; the app suggests changes once it sees your weight trend.</p>
+    `<h2>Calories and macros</h2><p class="note">${sg?(sg.formula?"The recommended numbers are worked out from your height, weight, age, gender and goal, for someone training 3–5 times a week, and already filled in.":"The recommended numbers are worked out from your weight and goal, and already filled in. Add height, age and gender on the goal step for a more accurate estimate."):"Add your weight on the goal step for numbers worked out for you. These are general starting points."} Change any of them; the app suggests changes once it sees your weight trend.</p>
      <div class="g2"><label class="note">${lab("Training day calories",rec(rc.kT.toLocaleString("en-GB")))}<input id="su-kT" data-suf="kT" inputmode="numeric" value="${esc(s.kT||rc.kT)}"></label><label class="note">${lab("Rest day calories",rec("same as training days"))}<input id="su-kR" data-suf="kR" inputmode="numeric" value="${esc(s.kR||s.kT||rc.kT)}"></label></div>
      <div><span class="note">Set protein and fat</span><div class="row">${rc.lb?`<button type="button" class="chip" data-suc="mm:lb" aria-pressed="${!rc.pct}">Per lb of body weight (recommended)</button>`:""}<button type="button" class="chip" data-suc="mm:pct" aria-pressed="${rc.pct}">% of calories</button></div></div>
      <div class="g2"><label class="note">${lab(`Protein (${rc.pct?"% of calories":"g per lb"})`,rec(rc.p))}<input id="su-pp" data-suf="pp" inputmode="decimal" value="${esc(s.pp||rc.p)}"></label><label class="note">${lab(`Fat (${rc.pct?"% of calories":"g per lb"})`,rec(rc.f))}<input id="su-fp" data-suf="fp" inputmode="decimal" value="${esc(s.fp||rc.f)}"></label></div>
      <p class="note mono" id="su-macprev">${suMacText()}</p>
-     <p class="note">Carbs make up the rest. Research supports about 0.7–1g of protein per lb (1.6–2.2g per kg) for building muscle. Keep fat at 20–35% of calories; women may do better at 25% or more.</p>
+     <p class="note">Carbs make up the rest. Research supports about 0.7–1g of protein per lb (1.6–2.2g per kg) for building muscle. Keep fat at 20–35% of calories; for women the recommended fat is higher, at 25–30% or more.</p>
      <div><span class="note">Meals</span><div class="row">${ch("meals","starter","Simple starter meals")}${s.again?ch("meals","keep","Keep my current meals"):""}</div></div>
      ${s.meals==="starter"?`<p class="note">Everyday meals (oats, chicken and rice, yoghurt bowls, mince pasta, steak and potatoes, a shake after training) with portions sized to your calories. Edit, swap or replace any of them under Nutrition.</p>`:`<label class="chkline"><input type="checkbox" id="su-fit" ${s.fit?"checked":""}> Scale my current meals to these calories</label>`}`,
     `<h2>Daily targets and supplements</h2><p class="note">Ticked targets show on Today with a box to tick each day.</p>
@@ -5447,7 +5461,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(t.id==="su-back"){SU.step--;renderSetup();return}
   const s=SU,last=SU_STEPS-1,lo=s.w==="lb"?66:30,hi=s.w==="lb"?660:300;
   if(t.id==="su-skip"){
-    if(s.step===1){s.skipGoal=true;s.weight="";s.goal="";s.mode="maintain"}
+    if(s.step===1){s.skipGoal=true;s.weight="";s.goal="";s.mode="maintain";s.sex="";s.age="";Object.assign(s,htFields(0))}
     if(s.step===2)s.split="fb";
     if(s.step===3){s.rota="mf";s.day1=TODAY}
     if(s.step===4){s.kT="";s.kR="";s.kRset=false;s.pp="";s.fp="";s.mm="lb";if(!s.again)s.meals="starter"}
@@ -5458,7 +5472,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   else{
     if(s.step===0&&!s.name.trim())return err("Add your name.");
     if(s.step===1){s.skipGoal=false;const w=n(s.weight),g=n(s.goal);if(!(w>lo&&w<hi))return err(`Enter your weight in ${s.w}.`);if(s.mode!=="maintain"&&!(g>lo&&g<hi))return err(`Enter your goal weight in ${s.w}.`);
-      if(s.mode==="bulk"&&g<=w)return err("For a bulk, the goal should be above your weight now.");if(s.mode==="cut"&&g>=w)return err("For a cut, the goal should be below your weight now.")}
+      if(s.mode==="bulk"&&g<=w)return err("For a bulk, the goal should be above your weight now.");if(s.mode==="cut"&&g>=w)return err("For a cut, the goal should be below your weight now.");
+      {const a=n(s.age),h=htCm(s,s.l);if(String(s.age).trim()&&!(a>=16&&a<=90))return err("Age should be between 16 and 90.");if(h!=null&&!(h>=120&&h<=230))return err(s.l==="in"?"Height should be between 4ft and 7ft 6.":"Height should be between 120 and 230 cm.")}}
     if(s.step===2&&!s.split)return err("Pick a split, or Custom to build your own.");
     if(s.step===3&&!s.rota)return err("Pick the closest pattern.");
     if(s.step===4){const r=suRec(),kT=n(s.kT||r.kT),kR=n(s.kR||s.kT||r.kT),pp=n(s.pp||r.p),fp=n(s.fp||r.f);
@@ -5472,7 +5487,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   t.disabled=true;t.textContent="Setting up…";
   try{const w=n(s.weight),g=n(s.goal),r=suRec(),kT=Math.round(n(s.kT||r.kT)),kR=Math.round(n(s.kR||s.kT||r.kT));
     if(s.again&&(s.w!==unitW()||s.l!==unitL()))await convertUnits(unitW(),s.w,unitL(),s.l);
-    L.profile={name:s.name.trim(),mode:s.mode,startDate:s.again?(SETUP.startDate||TODAY):TODAY,startWeight:w>0?w:null,goalWeight:g>0?g:null,units:{w:s.w,l:s.l}};saveL();
+    {const h=htCm(s,s.l),a=n(s.age);L.profile={...(s.again?L.profile||{}:{}),name:s.name.trim(),mode:s.mode,startDate:s.again?(SETUP.startDate||TODAY):TODAY,startWeight:w>0?w:null,goalWeight:g>0?g:null,units:{w:s.w,l:s.l},
+      sex:s.sex||null,heightCm:h?Math.round(h):null,birthYear:a>0?new Date().getFullYear()-Math.round(a):null};saveL()}
     if(s.rota&&s.rota!=="keep")await saveRota(suRota(s.rota));
     const cal=logicalToday();if(L.profile&&!s.again)L.profile.startDate=cal,saveL();if(!s.again&&db&&w>0&&!D.checkins.some(c=>c.date===cal))await db.doc("checkins/"+cal).set({date:cal,weight:w,photos:[]});
     if(s.split&&s.split!=="keep"){const prog=splitProgram(s.split,s.sessions);D.program=prog;applyNames();if(db)await db.doc("prefs/program").set(prog)}
