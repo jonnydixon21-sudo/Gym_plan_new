@@ -33,7 +33,7 @@ await p.click(`#w-addres [data-wadd="${hits[0]}"]`);await p.waitForTimeout(300);
 ok('tap adds it to the workout',await p.evaluate(()=>W.exercises.length)===nEx+1&&await p.evaluate(n=>W.exercises[W.exercises.length-1].name===n,hits[0]));
 ok('search box cleared after adding',(await p.$eval('#w-addq',e=>e.value))===''&&(await p.$eval('#w-addres',e=>e.children.length))===0);
 await p.fill('#w-addq','zzqq');await p.waitForTimeout(150);
-ok('no match points to Exercises',/Exercises on the Gym page/.test(await p.$eval('#w-addres',e=>e.innerText)));await p.click('#w-addq + .sxc');await p.waitForTimeout(100);
+ok('no match points to Exercises',/Add it in Exercises below/.test(await p.$eval('#w-addres',e=>e.innerText)));await p.click('#w-addq + .sxc');await p.waitForTimeout(100);
 await tryX('w-addq','press',async st=>{const n=await p.$$eval('#w-addres [data-wadd]',e=>e.length);ok('workout search '+(st==='typed'?'lists':'clears list'),st==='typed'?n>0:n===0)});
 // typing survives a re-render (ticking a set)
 await p.fill('#w-addq','row');await p.evaluate(()=>renderLive());await p.waitForTimeout(150);

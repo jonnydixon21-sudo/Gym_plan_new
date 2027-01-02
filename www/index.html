@@ -1198,7 +1198,7 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
   <!-- SETTINGS -->
   <section class="view" id="view-library" hidden>
     <div class="card">
-      <div class="row between"><h2>Exercise library</h2><button class="btn small primary" id="lib-new" type="button">+ Add exercise</button></div>
+      <div class="row between"><h2>Exercise library</h2><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small ghost" id="lib-ref" type="button" data-exref aria-label="Refresh exercises">↻</button><button class="btn small primary" id="lib-new" type="button">+ Add exercise</button></span></div>
       <p class="note">Each exercise's main muscle, the muscles it also works, equipment and type. Volume and readiness use this. Anything marked Guessed was worked out from the name, so check it.</p>
       <details class="fold sub" id="imp-box"><summary class="note"><b>Import from another app</b></summary>
         <p class="note">Bring exercises in from Hevy, Strong, Setgraph or anything else. Either pick an export file (in Hevy: Profile, Settings, Export &amp; Import Data, Export Workouts; in Strong: Settings, Export Data), paste a shared workout, or paste a plain list with one exercise per line. If the file has your sets and dates, you can bring your workout history in too.</p>
@@ -2918,7 +2918,7 @@ function renderLive(){try{updWBack()}catch(e){}
       return `<div class="set${s.done?" done":""}${pr?" pr":""}"><span class="no">${si+1}</span><span class="tgt" title="Rep range">${esc(s.target||"–")}</span><span class="prev" title="Last time${p&&p.rir!=null&&p.rir!==""?`, ${p.rir} reps in reserve`:""}">${p?(p.kg?`${p.kg}×${p.reps}`:`${p.reps} reps`)+(p.rir!=null&&p.rir!==""?`<small class="prir">RIR ${+p.rir===0.5?"½":+p.rir>=5?"5+":p.rir}</small>`:"")+(p.fail?" F":"")+(p.spot?" S":"")+(p.cheat?" C":""):"–"}</span><input inputmode="decimal" type="number" step="any" min="0" data-f="kg" data-ex="${ei}" data-s="${si}" value="${esc(s.kg)}"${s.auto?' class="autokg" title="Filled from last time"':""}${s.sug&&!s.done?` title="Suggested: ${esc(s.sugWhy||"")}. Type to change, or leave it to use this weight."`:""} placeholder="${s.sug&&!s.done?esc(s.sug):p?p.kg:""}" aria-label="Set ${si+1} kg"><input inputmode="numeric" type="number" min="0" data-f="reps" data-ex="${ei}" data-s="${si}" value="${esc(s.reps)}" placeholder="${repPh(ex,si,p)}" aria-label="Set ${si+1} reps"><select class="rir" data-f="rir" data-ex="${ei}" data-s="${si}" aria-label="Set ${si+1} reps in reserve">${["","0","0.5","1","2","3","4","5"].map(v=>`<option value="${v}" ${String(s.rir??"")===v?"selected":""}>${v===""?"–":v==="5"?"5+":v==="0.5"?"½":v}</option>`).join("")}</select><button class="ok" data-ok="${ei}:${si}" aria-label="Set ${si+1} done" title="Tick when the set is done">✓</button></div>
       <div class="setx${s.done?" done":""}${pr?" pr":""}"><label class="chkline"><input type="checkbox" data-sf="fail" data-ex="${ei}" data-s="${si}" ${s.fail?"checked":""}> Failed</label><label class="chkline"><input type="checkbox" data-sf="spot" data-ex="${ei}" data-s="${si}" ${s.spot?"checked":""}> Spotted</label><label class="chkline"><input type="checkbox" data-sf="cheat" data-ex="${ei}" data-s="${si}" ${s.cheat?"checked":""}> Cheat</label></div>`}).join("")}
     </div><div class="row"><button class="btn small" data-addset="${ei}">+ Add set</button>${ex.sets.length>1?`<button class="x" data-rmset="${ei}">Remove last set</button>`:""}</div></div>`}).join("")}
-  <div class="card" id="w-addc"><h3>Add exercise</h3><input id="w-addq" class="search" type="search" placeholder="Search exercises" aria-label="Search exercises to add" autocomplete="off" value="${esc(W_ADDQ)}"><div id="w-addres" class="lxsug">${wAddRes()}</div></div>
+  <div class="card" id="w-addc"><div class="row between"><h3>Add exercise</h3><button class="btn small ghost" type="button" id="w-addref" data-exref aria-label="Refresh the exercise list">↻ Refresh</button></div><input id="w-addq" class="search" type="search" placeholder="Search exercises" aria-label="Search exercises to add" autocomplete="off" value="${esc(W_ADDQ)}"><div id="w-addres" class="lxsug">${wAddRes()}</div></div>
   ${injBanner()?`<div class="card">${injBanner()}</div>`:""}
   ${W.deload?`<div class="card deload on"><b>Deload session</b><p class="note">Fewer sets than usual. Keep the weights, finish each set with 2–3 reps in reserve.</p></div>`:""}
   ${absHTML()}
@@ -3551,7 +3551,7 @@ document.addEventListener("pointerdown",()=>{if(document.body.classList.contains
 var W_ADDQ="";
 function wAddRes(){const q=norm(W_ADDQ||"");if(!q)return "";const have=new Set((W?W.exercises:[]).map(e=>norm(e.name)));
   const hits=libNames().filter(x=>x.k.includes(q)||norm(x.n).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||a.n.localeCompare(b.n)).slice(0,10);
-  return hits.length?hits.map(x=>{const i=exInfo(x.n)||{};return `<button type="button" class="lxhit" data-wadd="${esc(x.n)}"><b>${esc(x.n)}</b><small class="note">${have.has(x.k)?"In this workout · ":""}${esc(i.p||"")}</small></button>`}).join(""):`<p class="note">No match. New exercises are added in Exercises on the Gym page.</p>`}
+  return hits.length?hits.map(x=>{const i=exInfo(x.n)||{};return `<button type="button" class="lxhit" data-wadd="${esc(x.n)}"><b>${esc(x.n)}</b><small class="note">${have.has(x.k)?"In this workout · ":""}${esc(i.p||"")}</small></button>`}).join(""):`<p class="note">No match. Add it in Exercises below and it shows up here straight away.</p>`}
 document.addEventListener("input",e=>{if(e.target.id!=="w-addq")return;W_ADDQ=e.target.value;const r=$("w-addres");if(r)r.innerHTML=wAddRes()});
 
 /* every search box gets an × on the right to clear it */
@@ -3697,7 +3697,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="2 Jan 2027 (a)";
+const APP_VERSION="2 Jan 2027 (b)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -4450,7 +4450,12 @@ function libEditor(d){const opt=(arr,v)=>arr.map(a=>`<option ${a===v?"selected":
   <div class="note">Also works (counts as indirect sets)</div><div class="row">${MGROUPS.filter(g=>g!==d.p).map(g=>`<button type="button" class="chip" data-libs="${esc(g)}" aria-pressed="${d.s.includes(g)}">${esc(g)}</button>`).join("")}</div>
   ${d.s.length?`<div class="note">How much of a set each one gets</div>${d.s.map(g=>`<label class="adjrow"><span>${esc(g)}</span><select data-libw="${esc(g)}"><option value="">Default (${indDefault()})</option>${[0.25,0.5,0.75,1].map(v=>`<option value="${v}" ${d.w&&+d.w[g]===v?"selected":""}>${v}</option>`).join("")}</select><span></span></label>`).join("")}`:""}
   <div class="row"><button class="btn primary small" type="button" id="lib-save">Save</button><button class="btn ghost small" type="button" id="lib-cancel">Cancel</button>${!d.isNew&&EXDB_BASE[d.k]&&D.exdb&&D.exdb[d.k]?`<button class="btn ghost small" type="button" id="lib-reset">Reset to default</button>`:""}${d.isNew?"":`<button class="btn ghost small libdelbtn" type="button" id="lib-del">Delete</button>`}</div><p class="note" id="lib-msg"></p></div>`}
-async function saveExdb(){if(db){try{await db.doc("prefs/exdb").set({map:D.exdb})}catch(e){}}renderLibrary();renderAnalytics();renderReady()}
+async function saveExdb(){if(db){try{await db.doc("prefs/exdb").set({map:D.exdb})}catch(e){}}renderLibrary();renderAnalytics();renderReady();refreshExLists()}
+/* exercise lists that show search results: refresh them when the library changes, so a new exercise appears at once */
+function refreshExLists(){const r=$("w-addres");if(r)r.innerHTML=wAddRes()}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-exref]");if(!b)return;
+  try{if(db){const s=await db.doc("prefs/exdb").get();if(s&&s.exists){const mg=migrateExdb((s.data()||{}).map||{});D.exdb=mg.map}}}catch(er){}
+  try{renderLibrary();renderAnalytics();if(W)renderLive();else renderStart()}catch(er){}refreshExLists();const l=b.textContent;b.textContent="✓";setTimeout(()=>{b.textContent=l},900)});
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!t.closest("#view-library"))return;
   if(t.id==="lib-new"){LIB_EDIT={k:"__new",isNew:true,n:"",p:"Lats",s:[],eq:"Machine",cat:"Isolation",reps:"8-12",sets:3};LIB_Q="";$("lib-q").value="";renderLibrary();
     if(!$("lib-name")){$("lib-list").insertAdjacentHTML("afterbegin",libEditor(LIB_EDIT))}$("lib-name").focus();return}
