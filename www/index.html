@@ -709,6 +709,7 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
 .set.done{background:var(--good-soft)}
 .set.done .ok{background:var(--good)!important;border-color:var(--good)!important;color:var(--on-good)!important}
 .set.pr .no::after{color:var(--gold)}
+.cseg{display:flex;gap:2px;height:14px;border-radius:5px;overflow:hidden}.cseg i{display:block;min-width:3px}.cseg .w,.ckey .w{background:var(--accent)}.cseg .r,.ckey .r{background:var(--good);opacity:.5}.cseg .rr,.ckey .rr{background:var(--muted);opacity:.45}.cseg .next{opacity:.18}.cseg .now{box-shadow:inset 0 0 0 2px var(--ink)}.crun .cseg{height:9px}.ckey{display:flex;gap:10px;font-size:.78rem;color:var(--muted);flex-wrap:wrap}.ckey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}.cwo{display:grid;gap:8px;padding:12px 0 4px;border-top:1px solid var(--line)}.cwo small{display:block}.cedit,.ctl,.crun,.clogs{display:grid;gap:10px}.cexs{display:grid;gap:8px}.cex{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.cex .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.cico{min-width:36px;padding-left:0;padding-right:0}.cico:disabled{opacity:.3}#c-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cstep{padding-top:10px;border-top:1px solid var(--line)}.crname{text-align:center;font-size:1.6rem;margin:0}.crbig{font-size:4.4rem;font-weight:700;text-align:center;line-height:1}.crun.rest .crbig,.crun.rr .crbig{color:var(--good)}.crun.ready .crbig{color:var(--muted)}.clogs small{display:block}
 .set.done.pr,.setx.done.pr{background:var(--gold-soft)!important}.set.done.pr .ok{background:var(--gold)!important;border-color:var(--gold)!important;color:var(--on-gold)!important}
 .hint{background:var(--good-soft)}
 .hint.warn{background:var(--warn-soft)}
@@ -1179,6 +1180,9 @@ body.resting .wrap{padding-bottom:calc(96px + var(--restH,110px) + env(safe-area
   </section>
 
   <!-- RUN -->
+  <section class="view" id="view-circuits" hidden>
+    <div id="circ-body"></div>
+  </section>
   <section class="view" id="view-run" hidden>
     <div class="stats" id="run-stats"></div>
     <div class="card">
@@ -3079,7 +3083,7 @@ let SCRLOCK=null;
 async function keepAwake(){if(L.keepAwake===false||SCRLOCK||!("wakeLock" in navigator)||document.visibilityState!=="visible")return;try{SCRLOCK=await navigator.wakeLock.request("screen");SCRLOCK.addEventListener("release",()=>{SCRLOCK=null})}catch(e){SCRLOCK=null}}
 function releaseAwake(){try{SCRLOCK&&SCRLOCK.release()}catch(e){}SCRLOCK=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&W)keepAwake()});
-setInterval(()=>{if(!W&&SCRLOCK)releaseAwake()},5000);
+setInterval(()=>{if(!W&&!CR&&SCRLOCK)releaseAwake()},5000);
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pv-start,[data-ok],#w-live")&&W!==undefined)setTimeout(()=>{if(W)keepAwake()},50)},true);
 /* lock-screen and Apple Watch alerts go through the free ntfy app: the app asks ntfy to send a notification when the rest ends */
 function ntfyTopic(){if(!L.ntfyTopic){const a=new Uint8Array(6);(crypto.getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256));L.ntfyTopic="gymrest-"+[...a].map(x=>x.toString(36).padStart(2,"0")).join("").slice(0,10);saveL()}return L.ntfyTopic}
@@ -3364,7 +3368,7 @@ const TABS=["today","training","progress","nutrition","schedule","settings"];
 $("view-progress").appendChild($("view-photos"));$("view-photos").hidden=false;
 /* Six main sections, each made of one or more panes (the older screens), with chips to switch between them */
 const NAV={today:[["today","view-today","Today"]],
-  training:[["home","hub-training","Training"],["gym","view-gym","Gym"],["run","view-run","Run"]],
+  training:[["home","hub-training","Training"],["gym","view-gym","Gym"],["circuits","view-circuits","Circuits"],["run","view-run","Run"]],
   progress:[["home","hub-progress","Progress"],["body","view-progress","Body"],["lifts","view-lifts","Lifts"],["photos","view-photos","Photos"],["coach","view-coach","Coach"],["catchup","view-catchup","Catch up"],["recent","view-recent","Recent training"]],
   nutrition:[["home","hub-nutrition","Nutrition"],["meals","food-meals","Meals"],["foods","food-lib","Food library"],["shop","food-shop","Shopping list"],["prep","food-prep","Meal prep"],["targets","pane-targets","Targets"]],
   schedule:[["home","hub-schedule","Schedule"],["shifts","food-shifts","My weeks"],["days","food-days","Plan your days"],["rundays","pane-rundays","Plan your runs"]],
@@ -3373,7 +3377,7 @@ const LEGACY={gym:["training","gym"],run:["training","run"],library:["training",
   shifts:["schedule","shifts"],days:["schedule","days"],rundays:["schedule","rundays"],meals:["nutrition","meals"],prep:["nutrition","prep"],shop:["nutrition","shop"],targets:["nutrition","targets"]};
 let NAV_BUILT=false;
 /* Training sections can be switched off with the + button (e.g. no running). Kept in L.trainOff; Gym can't be switched off. */
-const TR_INFO={gym:"Workouts, your split and past sessions",run:"Planned runs and run log. Off hides planned runs everywhere"};
+const TR_INFO={gym:"Workouts, your split and past sessions",circuits:"HIIT and circuit timers: time or reps, rounds and rests",run:"Planned runs and run log. Off hides planned runs everywhere"};
 const trOff=()=>Array.isArray(L.trainOff)?L.trainOff.filter(k=>k!=="gym"):[];
 function applyTrainVis(){const off=trOff();setTimeout(()=>{if(typeof hubLayout==="function")hubLayout()});
   document.querySelectorAll('#sec-training [data-sub]').forEach(b=>{b.hidden=off.includes(b.dataset.sub.split(":")[1])});
@@ -3401,7 +3405,7 @@ function show(tab,sub){buildNav();const libGo=(tab==="training"&&sub==="library"
   document.body.dataset.tab=tab;{const ht=$("hero-tab"),tl=$("tab-"+tab).querySelector(".tl");if(ht)ht.textContent=tl?tl.textContent.replace(/\s*•$/,""):""}
   const off=tab==="training"?trOff():tab==="schedule"&&trOff().includes("run")?["rundays"]:[],panes=NAV[tab].filter(p=>!off.includes(p[0]));L.sub=L.sub||{};if(!sub||!panes.some(p=>p[0]===sub))sub=HUB[tab]?"home":panes.some(p=>p[0]===L.sub[tab])?L.sub[tab]:panes[0][0];L.sub[tab]=sub;
   NAV[tab].forEach(([k,id])=>{$(id).hidden=k!==sub});document.querySelectorAll(`#sec-${tab} [data-sub]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sub===tab+":"+sub)));
-  L.tab=tab;saveL();if(sub==="body")try{renderWeek()}catch(e){}if(sub==="library")renderLibrary();if(sub==="lifts"){renderAnalytics();try{lxTab(L.ltab)}catch(e){}}if(tab==="settings")renderGyms();if(sub==="catchup")renderCatchup();if(sub==="recent")renderWk7();if(sub==="days")renderDays();if(sub==="targets")renderTargets();
+  L.tab=tab;saveL();if(sub==="body")try{renderWeek()}catch(e){}if(sub==="library")renderLibrary();if(sub==="circuits")try{renderCircuits()}catch(e){console.warn(e)}if(sub==="lifts"){renderAnalytics();try{lxTab(L.ltab)}catch(e){}}if(tab==="settings")renderGyms();if(sub==="catchup")renderCatchup();if(sub==="recent")renderWk7();if(sub==="days")renderDays();if(sub==="targets")renderTargets();
   if(HUB[tab]){const pn=NAV[tab].find(x=>x[0]===sub),hh=document.querySelector(`[data-hubhead="${tab}"]`);hh.hidden=sub==="home";hh.querySelector(".hubtitle").textContent=pn?pn[2]:"";if(sub==="home")renderHub(tab)}
   if(sub==="foods"){renderMyFoods();renderFoodLib()}
   if(sub==="gym"&&tab==="training")try{renderLibrary()}catch(e){}
@@ -3418,7 +3422,7 @@ const HUB_ICON={foods:'<path d="M3 5.5C3 4.7 3.7 4 4.5 4H10c1.1 0 2 .9 2 2v14c0-
   shop:'<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2.5 3.5h2.3l2.5 12h11.2l2-8.5H6"/>',
   prep:'<path d="M4 11h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-1.5 1.2-1.5 1.2-3M14 7c0-1.5 1.2-1.5 1.2-3"/>',
   targets:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
-  gym:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  gym:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',circuits:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3M18.5 6.5l1.5-1.5"/>',
   run:'<circle cx="14.5" cy="4.5" r="1.8"/><path d="M9 20l3-5.5-2.5-2.5 2-4 3.5 3h3M12 14.5l3 2.5v3.5M9.5 8.5H6.5L5 11"/>',
   library:'<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h5M9 11h4"/>',
   body:'<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M8 9.5a6 6 0 0 1 8 0l-2.2 2.6a2.6 2.6 0 0 0-3.6 0z"/>',
@@ -3431,7 +3435,7 @@ const HUB_ICON={foods:'<path d="M3 5.5C3 4.7 3.7 4 4.5 4H10c1.1 0 2 .9 2 2v14c0-
   recent:'<path d="M4 6h10M4 12h10M4 18h7"/><path d="M15.5 17.5l2.2 2.2 4-4.4"/>',
   rundays:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6H16"/>'};
 const hubSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${HUB_ICON[k]||""}</svg>`;
-const HUB={training:[["gym","Gym","Workouts, your split and past sessions"],["run","Run","Planned runs and your run log"]],
+const HUB={training:[["gym","Gym","Workouts, your split and past sessions"],["circuits","Circuits","HIIT and circuit timers"],["run","Run","Planned runs and your run log"]],
   progress:[["body","Body","Weight trend, check-ins and goals"],["lifts","Lifts","Strength, PBs and weekly volume"],["photos","Photos","Progress photos"],["coach","Coach","Your weekly review"],["catchup","Catch up","Log a day you missed"],["recent","Recent training","Sets per muscle, last 7 days or month"]],
   nutrition:[["foods","Food library","Saved foods and ingredients"],["meals","Meals","Recipes and meal plans"],["shop","Shopping","Build shopping lists"],["prep","Meal prep","Plan batches and days"],["targets","Targets","",1]],
   schedule:[["shifts","My weeks","Shifts, days off and leave"],["days","Plan your days","Meals and times for each kind of day"],["rundays","Plan your runs","Which days you run and when"]]};
@@ -3693,7 +3697,7 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 function burnOn(){return L.burnOn!==undefined?!!L.burnOn:!IS_TRIAL}
 document.addEventListener("change",e=>{if(e.target.id!=="simplew-on")return;L.simpleW=e.target.checked;saveL();applyPrefs()});
 document.addEventListener("change",e=>{if(e.target.id!=="burn-on")return;L.burnOn=e.target.checked;saveL();applyPrefs();try{renderWeek()}catch(er){}try{renderInOut()}catch(er){}});
-const APP_VERSION="1 Jan 2027 (a)";
+const APP_VERSION="2 Jan 2027 (a)";
 function applyPrefs(){const av=$("app-ver");if(av)av.textContent=`Version ${APP_VERSION}\nAddress: ${location.origin}${location.pathname.replace(/index\.html$/,"")}\nSaved data is kept for this address only.`;const r=document.documentElement,z=+L.zoom||1;if(window.__fit)window.__fit();if(L.accent)r.setAttribute("data-accent",L.accent);else r.removeAttribute("data-accent");
   if(L.theme==="light"||L.theme==="dark")r.setAttribute("data-theme",L.theme);else r.removeAttribute("data-theme");
   r.setAttribute("data-hfont",IS_TRIAL?(L.hfont||"sport"):"sport");document.querySelectorAll("[data-hf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.hf===(L.hfont||"sport"))));
@@ -5345,6 +5349,99 @@ async function convertUnits(fromW,toW,fromL,toL){const fw=fromW===toW?1:toW==="l
   const gl=goalList().map(g=>g.type==="weight"?{...g,target:cw(g.target),startKg:cw(g.startKg)}:g.type==="lift"?{...g,kg:lw(g.kg),startE1:cw(g.startE1)}:g.type==="measure"?{...g,target:cl(g.target),startV:cl(g.startV),log:(g.log||[]).map(x=>({...x,v:cl(x.v)}))}:g);
   if(D.goals)await db.doc("prefs/goals").set({list:gl});
   const pr={...(L.profile||{})};if(pr.startWeight!=null)pr.startWeight=cw(pr.startWeight);if(pr.goalWeight!=null)pr.goalWeight=cw(pr.goalWeight);L.profile=pr;saveL()}
+/* ---------- circuits: HIIT and circuit timers ----------
+   A circuit is a list of exercises, each done for time (seconds) or reps, with a rest after it, repeated for N rounds,
+   with an optional longer rest between rounds. Saved in prefs/circuits; finished runs go to circuitlog/<id>. */
+D.circuits=null;D.clog=[];var CED=null,CR=null,CDONE=null;
+const cList=()=>Array.isArray(D.circuits)?D.circuits:[];
+const CR_REP_S=3;
+const cHasReps=c=>(c.ex||[]).some(e=>e.mode==="reps");
+function cSteps(c,withReady){const out=[];if(withReady)out.push({k:"ready",t:5});const R=Math.max(1,+c.rounds||1),ex=c.ex||[];
+  for(let r=0;r<R;r++)ex.forEach((e,i)=>{out.push(e.mode==="reps"?{k:"work",r,i,t:null,reps:+e.reps||0}:{k:"work",r,i,t:Math.max(1,+e.work||0)});
+    const lastEx=i===ex.length-1;if(lastEx&&r===R-1)return;const rr=lastEx&&+c.rr>0,rest=rr?+c.rr:+e.rest||0;if(rest>0)out.push({k:rr?"rr":"rest",r,i,t:rest})});return out}
+const stepSecs=s=>s.t!=null?s.t:Math.max(10,(s.reps||10)*CR_REP_S);
+const cTotal=c=>cSteps(c,false).reduce((a,s)=>a+stepSecs(s),0);
+const cRound1=c=>cSteps({...c,rounds:Math.min(2,Math.max(1,+c.rounds||1))},false).filter(s=>s.r===0);
+function cBar(steps,cur){return `<div class="cseg" aria-hidden="true">${steps.map((s,j)=>`<i class="${s.k==="work"?"w":s.k==="rr"?"rr":"r"}${cur!=null?(j<cur?" past":j===cur?" now":" next"):""}" style="flex:${stepSecs(s)}"></i>`).join("")}</div>`}
+function cTlHTML(c){if(!c.ex.length)return "";const r1=cRound1(c),one=r1.filter(s=>s.k!=="rr").reduce((a,s)=>a+stepSecs(s),0),ab=cHasReps(c)?"about ":"",R=+c.rounds||1;
+  return `${cBar(r1)}<div class="row between"><span class="ckey"><span><i class="w"></i>Work</span><span><i class="r"></i>Rest</span>${+c.rr>0&&R>1?`<span><i class="rr"></i>Round rest</span>`:""}</span><span class="note mono">${ab}${mmss(one)} a round</span></div>
+  <p class="note">${R} round${R===1?"":"s"}, ${ab}${Math.max(1,Math.round(cTotal(c)/60))} min in total.${cHasReps(c)?` Rep exercises are counted as about ${CR_REP_S} seconds a rep.`:""}</p>`}
+function cSummary(c){return `${c.ex.length} exercise${c.ex.length===1?"":"s"} · ${c.rounds} round${+c.rounds===1?"":"s"} · ${cHasReps(c)?"about ":""}${Math.max(1,Math.round(cTotal(c)/60))} min`}
+function renderCircuits(){const el=$("circ-body");if(!el)return;
+  if(CR){el.innerHTML=crHTML();return}
+  if(CED){el.innerHTML=cEdHTML();return}
+  const cs=cList(),logs=[...(D.clog||[])].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,10);
+  el.innerHTML=`${CDONE?`<div class="card cdone"><div class="row between"><span><h2>Circuit done</h2><small class="note">${esc(CDONE.name)} · ${CDONE.done} of ${CDONE.rounds} rounds · ${mmss(CDONE.secs)}</small></span><button class="x" type="button" id="c-donex">Close</button></div></div>`:""}
+  <div class="card"><div class="row between"><h2>Your circuits</h2><button class="btn small primary" type="button" id="c-new">+ New circuit</button></div>
+   ${cs.length?cs.map(c=>`<div class="cwo"><span><b>${esc(c.name)}</b><small class="note">${cSummary(c)}</small></span>${cBar(cRound1(c))}<div class="row" style="justify-content:flex-end;gap:6px"><button class="btn small ghost" type="button" data-cedit="${esc(c.id)}">Edit</button><button class="btn small primary" type="button" data-cstart="${esc(c.id)}">Start</button></div></div>`).join("")
+     :`<p class="note">Build a HIIT session or circuit: add exercises, set each one for time or reps with a rest after it, then pick how many rounds.</p>`}</div>
+  ${logs.length?`<details class="card fold" data-fold="clog"><summary><h2>Past circuits</h2><span class="note">${logs.length}</span></summary><div class="clogs">${logs.map(x=>`<div class="row between"><span><b>${esc(x.name)}</b><small class="note">${nice(x.date)} · ${x.done} of ${x.rounds} rounds · ${mmss(x.secs)}</small></span>${x.done<x.rounds?`<span class="pill">Ended early</span>`:""}</div>`).join("")}</div></details>`:""}`}
+function cEdHTML(){const c=CED,R=+c.rounds||1;
+  return `<div class="card cedit"><div class="row between"><h2>${c._new?"New circuit":"Edit circuit"}</h2><button class="x" type="button" id="c-cancel">Cancel</button></div>
+  <label class="field">Name<input id="c-name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Tuesday HIIT"></label>
+  <div id="c-tl" class="ctl">${cTlHTML(c)}</div>
+  <div class="cexs">${c.ex.map((e,i)=>`<div class="cex"><div class="row between"><b>${i+1}. ${esc(e.n)}</b><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="btn small ghost cico" type="button" data-cmv="${i}:-1" aria-label="Move ${esc(e.n)} up"${i?"":" disabled"}>↑</button><button class="btn small ghost cico" type="button" data-cmv="${i}:1" aria-label="Move ${esc(e.n)} down"${i<c.ex.length-1?"":" disabled"}>↓</button><button class="btn small ghost cico" type="button" data-cdel="${i}" aria-label="Remove ${esc(e.n)}">✕</button></span></div>
+    <div class="row" style="gap:6px"><button class="chip" type="button" data-cmode="${i}:time" aria-pressed="${e.mode!=="reps"}">Time</button><button class="chip" type="button" data-cmode="${i}:reps" aria-pressed="${e.mode==="reps"}">Reps</button></div>
+    <div class="g2"><label class="field">${e.mode==="reps"?"Reps":"Work (seconds)"}<input inputmode="numeric" maxlength="3" data-cf="${i}:${e.mode==="reps"?"reps":"work"}" value="${esc(e.mode==="reps"?e.reps:e.work)}"></label><label class="field">Rest after (seconds)<input inputmode="numeric" maxlength="3" data-cf="${i}:rest" value="${esc(e.rest)}"></label></div></div>`).join("")||`<p class="note">No exercises yet. Add one below.</p>`}</div>
+  <div class="cadd"><label class="field">Add exercise<input type="search" id="c-q" placeholder="Search or type a name" autocomplete="off"></label><div id="c-sug"></div></div>
+  <div class="row between cstep"><b>Repeat</b><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn small" type="button" data-crnd="-1" aria-label="Fewer rounds">−</button><b id="c-rounds" class="mono">${R} round${R===1?"":"s"}</b><button class="btn small" type="button" data-crnd="1" aria-label="More rounds">+</button></span></div>
+  <div><span class="note">Rest between rounds</span><div class="row">${[[0,"None"],[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]].map(([v,n])=>`<button class="chip" type="button" data-crr="${v}" aria-pressed="${(+c.rr||0)===v}">${n}</button>`).join("")}</div><p class="note">Used after the last exercise of each round, in place of its own rest.</p></div>
+  <p class="note" id="c-err" style="color:#d9534f" aria-live="polite"></p>
+  <div class="row between">${c._new?"<span></span>":`<button class="x" type="button" id="c-del">Delete circuit</button>`}<button class="btn primary" type="button" id="c-save">Save</button></div></div>`}
+function cSug(){const q=($("c-q")||{}).value||"",el=$("c-sug");if(!el)return;const t=q.trim().toLowerCase();if(!t){el.innerHTML="";return}
+  const hits=knownExercises().filter(n=>n.toLowerCase().includes(t)).slice(0,6),exact=hits.some(n=>n.toLowerCase()===t);
+  el.innerHTML=hits.map(n=>`<button class="btn small ghost" type="button" data-cadd="${esc(n)}">${esc(n)}</button>`).join("")+(exact?"":`<button class="btn small ghost" type="button" data-cadd="${esc(q.trim())}">Add “${esc(q.trim())}”</button>`)}
+async function saveCircuits(list){D.circuits=list;if(db){try{await db.doc("prefs/circuits").set({list})}catch(e){}}}
+function crSave(){try{L.cr=CR;saveL()}catch(e){}}
+function crStart(id){const c=cList().find(x=>x.id===id);if(!c||!c.ex.length)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  const cc=JSON.parse(JSON.stringify(c));CR={id,c:cc,steps:cSteps(cc,true),j:0,end:Date.now()+5000,paused:null,start:Date.now()};CDONE=null;crSave();keepAwake();renderCircuits();window.scrollTo({top:0})}
+function crLeft(){const s=CR.steps[CR.j];return CR.steps.slice(CR.j+1).filter(x=>x.k!=="ready").reduce((a,x)=>a+stepSecs(x),0)+(s.t!=null&&s.k!=="ready"?Math.max(0,(CR.paused!=null?CR.paused:CR.end-Date.now())/1000):s.t==null?stepSecs(s):0)}
+function crNext(){if(!CR)return;CR.j++;if(CR.j>=CR.steps.length)return crFinish(true);const s=CR.steps[CR.j];CR.end=s.t!=null?Date.now()+s.t*1000:0;CR.paused=null;
+  beep();try{navigator.vibrate&&navigator.vibrate(s.k==="work"?[120,80,120]:250)}catch(e){}crSave();renderCircuits()}
+async function crFinish(full){if(!CR)return;const c=CR.c,R=+c.rounds||1,n=c.ex.length,doneWork=CR.steps.slice(0,full?CR.steps.length:CR.j).filter(s=>s.k==="work").length,
+    rec={date:logicalToday(),name:c.name,cid:CR.id,rounds:R,done:full?R:Math.floor(doneWork/n),secs:Math.max(0,Math.round((Date.now()-CR.start)/1000)-5),at:Date.now()};
+  CR=null;L.cr=null;saveL();CDONE=rec;if(full)beep();
+  if(db&&rec.secs>0){try{await db.doc("circuitlog/"+Date.now().toString(36)).set(rec)}catch(e){}}renderCircuits()}
+function crHTML(){const c=CR.c,s=CR.steps[CR.j],R=+c.rounds||1,ex=c.ex,e=s.i!=null?ex[s.i]:null,nx=CR.steps.slice(CR.j+1).find(x=>x.k==="work"),ne=nx?ex[nx.i]:null,
+    main=CR.steps.filter(x=>x.k!=="ready"),title=s.k==="ready"?"Get ready":s.k==="work"?e.n:s.k==="rr"?"Round rest":"Rest",rem=CR.paused!=null?CR.paused/1000:(CR.end-Date.now())/1000,after=CR.steps[CR.j+1];
+  return `<div class="card crun ${s.k}">${cBar(main,s.k==="ready"?-1:CR.j-1)}
+  <div class="row between"><span class="pill">Round ${(s.r||0)+(s.k==="rr"?2:1)} of ${R}</span><span class="note mono" id="cr-left">${mmss(crLeft())} left</span></div>
+  ${s.k==="work"?`<p class="note" style="text-align:center;margin:0">Exercise ${s.i+1} of ${ex.length}</p>`:""}
+  <h2 class="crname">${esc(title)}</h2>
+  ${s.t!=null?`<div class="crbig mono" id="cr-time" role="timer">${mmss(Math.ceil(rem))}</div>`:`<div class="crbig mono">${s.reps}</div><p class="note" style="text-align:center;margin:0">reps</p>`}
+  <p class="note" style="text-align:center">${ne?`Next: ${esc(ne.n)} · ${ne.mode==="reps"?ne.reps+" reps":ne.work+" sec"}`:"Last one"}</p>
+  <div class="row" style="justify-content:center;gap:8px">${s.t==null?`<button class="btn primary" type="button" id="cr-done">${after&&after.k!=="work"?"Done, start rest":"Done"}</button>`:`<button class="btn" type="button" id="cr-pause">${CR.paused!=null?"Resume":"Pause"}</button>`}<button class="btn" type="button" id="cr-skip">Skip</button><button class="x" type="button" id="cr-end">End</button></div></div>`}
+setInterval(()=>{if(!CR||CR.paused!=null)return;const s=CR.steps[CR.j];if(s.t==null)return;const rem=(CR.end-Date.now())/1000;
+  if(rem<=0){crNext();return}const t=$("cr-time");if(t)t.textContent=mmss(Math.ceil(rem));const l=$("cr-left");if(l)l.textContent=mmss(crLeft())+" left"},250);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CR)keepAwake()});
+document.addEventListener("input",e=>{if(!CED)return;const t=e.target;
+  if(t.id==="c-name"){CED.name=t.value;return}
+  if(t.id==="c-q"){cSug();return}
+  if(t.dataset&&t.dataset.cf){const [i,k]=t.dataset.cf.split(":");CED.ex[+i][k]=t.value.replace(/[^0-9]/g,"");const tl=$("c-tl");if(tl)tl.innerHTML=cTlHTML(CED);const er=$("c-err");if(er)er.textContent=""}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="c-q"&&CED){e.preventDefault();const b=$("c-sug")&&$("c-sug").querySelector("[data-cadd]");if(b)b.click()}});
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("button");if(!t||!t.closest("#circ-body"))return;const err=m=>{const x=$("c-err");if(x)x.textContent=m};
+  if(t.id==="c-new"){CED={_new:true,id:"c"+Date.now().toString(36),name:"",ex:[],rounds:3,rr:60};CDONE=null;renderCircuits();const n=$("c-name");if(n)n.focus();return}
+  if(t.id==="c-donex"){CDONE=null;renderCircuits();return}
+  if(t.dataset.cedit){const c=cList().find(x=>x.id===t.dataset.cedit);if(c){CED=JSON.parse(JSON.stringify(c));CDONE=null;renderCircuits();window.scrollTo({top:0})}return}
+  if(t.dataset.cstart){crStart(t.dataset.cstart);return}
+  if(t.id==="c-cancel"){CED=null;renderCircuits();return}
+  if(t.dataset.cadd){const prev=CED.ex[CED.ex.length-1];CED.ex.push({n:t.dataset.cadd.slice(0,50),mode:"time",work:prev&&prev.work?prev.work:40,reps:prev&&prev.reps?prev.reps:10,rest:prev&&prev.rest!=null?prev.rest:20});renderCircuits();const q=$("c-q");if(q)q.focus();return}
+  if(t.dataset.cmv){const [i,d]=t.dataset.cmv.split(":").map(Number),j=i+d;if(j<0||j>=CED.ex.length)return;[CED.ex[i],CED.ex[j]]=[CED.ex[j],CED.ex[i]];renderCircuits();return}
+  if(t.dataset.cdel){CED.ex.splice(+t.dataset.cdel,1);renderCircuits();return}
+  if(t.dataset.cmode){const [i,m]=t.dataset.cmode.split(":");CED.ex[+i].mode=m;renderCircuits();return}
+  if(t.dataset.crnd){CED.rounds=Math.max(1,Math.min(20,(+CED.rounds||1)+ +t.dataset.crnd));renderCircuits();return}
+  if(t.dataset.crr!=null&&t.dataset.crr!==undefined&&t.hasAttribute("data-crr")){CED.rr=+t.dataset.crr;renderCircuits();return}
+  if(t.id==="c-del"){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again to delete";return}await saveCircuits(cList().filter(x=>x.id!==CED.id));CED=null;renderCircuits();return}
+  if(t.id==="c-save"){const c=CED;if(!String(c.name||"").trim())return err("Give the circuit a name.");if(!c.ex.length)return err("Add at least one exercise.");
+    for(const x of c.ex){if(x.mode==="reps"?!(+x.reps>=1&&+x.reps<=200):!(+x.work>=5&&+x.work<=600))return err(x.mode==="reps"?`${x.n}: reps should be 1–200.`:`${x.n}: work time should be 5–600 seconds.`);if(!(+x.rest>=0&&+x.rest<=600))return err(`${x.n}: rest should be 0–600 seconds.`)}
+    const out={id:c.id,name:c.name.trim().slice(0,40),ex:c.ex.map(x=>({n:x.n,mode:x.mode==="reps"?"reps":"time",work:+x.work||40,reps:+x.reps||10,rest:+x.rest||0})),rounds:+c.rounds||1,rr:+c.rr||0};
+    const cs=cList(),i=cs.findIndex(x=>x.id===out.id);await saveCircuits(i>=0?cs.map(x=>x.id===out.id?out:x):[...cs,out]);CED=null;renderCircuits();return}
+  if(!CR)return;
+  if(t.id==="cr-skip"||t.id==="cr-done"){crNext();return}
+  if(t.id==="cr-pause"){if(CR.paused!=null){CR.end=Date.now()+CR.paused;CR.paused=null}else CR.paused=Math.max(0,CR.end-Date.now());crSave();renderCircuits();return}
+  if(t.id==="cr-end"){if(t.dataset.confirm!=="1"){t.dataset.confirm="1";t.textContent="Tap again to end";return}crFinish(false)}});
+/* a circuit that was running when the app closed carries on (or is dropped if it's more than 30 minutes old) */
+try{if(L.cr&&L.cr.steps&&Date.now()-(L.cr.start||0)<6*3600e3){CR=L.cr;const s=CR.steps[CR.j];if(s&&s.t!=null&&CR.paused==null&&CR.end<Date.now()-30*60e3){CR=null;L.cr=null;saveL()}}else if(L.cr){L.cr=null;saveL()}}catch(e){CR=null}
 /* ---------- profile card in Settings ---------- */
 var PF=null;
 function pfState(){return {name:SETUP.name||"",mode:SETUP.mode||"bulk",startDate:SETUP.startDate||TODAY,startWeight:SETUP.startWeight??"",goalWeight:SETUP.goalWeight??"",w:unitW(),l:unitL(),sex:SETUP.sex||"",age:SETUP.birthYear?String(new Date().getFullYear()-SETUP.birthYear):"",...htFields(SETUP.heightCm)}}
@@ -5823,6 +5920,8 @@ if(L.place&&Date.now()-L.place.t<36e5&&L.place.y>0){const y=L.place.y;requestAni
   db.doc("shop/list").onSnapshot(s=>{D.shop=s.exists?s.data():null;D.shopLoaded=true;renderShop();pfFill();renderPlans();renderDay();renderRota()},()=>{});
   db.collection("alts").onSnapshot(q=>{const h={};q.docs.forEach(x=>h[x.id]=x.data());D.alts=h;renderDay()},()=>{});
   db.doc("prefs/wnotes").onSnapshot(s=>{D.wnotes=(s.exists&&s.data().map)||{};if(!W)renderStart()},()=>{});
+  db.doc("prefs/circuits").onSnapshot(s=>{const d=s.exists?s.data():null;D.circuits=d&&Array.isArray(d.list)?d.list:[];if(!CED&&!CR)renderCircuits()},()=>{});
+  db.collection("circuitlog").onSnapshot(q=>{D.clog=q.docs.map(x=>({...x.data(),_id:x.id}));if(!CED&&!CR)renderCircuits()},()=>{});
   db.doc("prefs/supps").onSnapshot(s=>{const d=s.exists?s.data():null;D.supplist=d&&Array.isArray(d.list)?d.list:null;renderSupps()},()=>{});
   db.doc("prefs/exdb").onSnapshot(s=>{const mg=migrateExdb((s.exists&&s.data().map)||{});D.exdb=mg.map;if(mg.ch)db.doc("prefs/exdb").set({map:mg.map}).catch(()=>{});renderLibrary();renderAnalytics();if(!W)renderStart()},()=>{});
   db.doc("prefs/mtargets").onSnapshot(s=>{const mg=migrateMt((s.exists&&s.data().map)||null);D.mtargets=mg.map;if(mg.ch)db.doc("prefs/mtargets").set({map:mg.map}).catch(()=>{});renderAnalytics();if(!W)renderStart()},()=>{});
